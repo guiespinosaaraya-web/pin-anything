@@ -55,6 +55,8 @@ A **surface** is one thing frozen from the outside: a command (`kind: cli`) or a
   .gitignore                    ignores tmp/ scratch space
 ```
 
+Case files are written with sorted keys, two-space indentation and a trailing newline, so the same output always produces the same bytes on every OS. Writes are atomic: an interrupted capture never leaves half a file. Text outputs larger than 8 KiB go to `.pin/blobs/` and are checked against their hash when read, so a hand-edited blob is caught instead of silently trusted.
+
 A stored case looks like this:
 
 ```json

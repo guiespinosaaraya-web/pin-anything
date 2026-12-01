@@ -1,0 +1,29 @@
+{
+  "case": "long-help",
+  "format": 1,
+  "input": {
+    "args": [
+      "--help"
+    ],
+    "env": {},
+    "id": "long-help"
+  },
+  "kind": "cli",
+  "meta": {
+    "captured_at": "2026-12-01T20:00:00.000Z",
+    "command": "node bin/greet.js --help",
+    "pin_version": "0.0.0"
+  },
+  "output": {
+    "exit_code": 0,
+    "files": [],
+    "signal": null,
+    "stderr": "",
+    "stdout": {
+      "$blob": "blobs/cc0c380b150878f237962460cf0ed6556860b3e9c350975c853e2494d720ff34.txt",
+      "bytes": 10800,
+      "sha256": "cc0c380b150878f237962460cf0ed6556860b3e9c350975c853e2494d720ff34"
+    }
+  },
+  "surface": "greet"
+}
