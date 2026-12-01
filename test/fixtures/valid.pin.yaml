@@ -1,0 +1,27 @@
+version: 1
+environment:
+  name: test
+  vars:
+    DATABASE_URL: sqlite://tmp/test.db
+surfaces:
+  - id: greet
+    kind: cli
+    run: node bin/greet.js
+    cases:
+      - id: default
+      - id: with-name
+        args: ["--name", "Ada"]
+        stdin: "hello\n"
+        env: { LANG: C }
+  - id: api
+    kind: http
+    start: npm start
+    base_url: http://127.0.0.1:3000
+    ready: { path: /health }
+    cases:
+      - id: list-users
+        path: /users
+      - id: create-user
+        method: POST
+        path: /users
+        body: { name: Ada }
