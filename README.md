@@ -31,7 +31,7 @@ npx pin-anything accept api/list-users --reason "pagination is intentional"
 - [x] Semantic diff (JSON field by field, text and files line by line)
 - [x] CLI capture: run, stdin, env, exit code, timeouts, isolated working copy, touched files, output limits (`pin capture` works for commands)
 - [x] Noise normalizer (dates, UUIDs, ports, custom rules), volatile value detection and secret redaction
-- [ ] HTTP capture
+- [x] HTTP capture: start the app on a free port, wait until it answers, call each endpoint, stop and clean up
 - [ ] `check` and `accept`
 - [ ] Surface discovery (package.json, Express, FastAPI…)
 - [ ] Agent skill, Claude Code hook and MCP server
