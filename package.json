@@ -11,7 +11,9 @@
     "http",
     "coding-agents",
     "refactoring",
-    "claude-code"
+    "claude-code",
+    "mcp",
+    "agents"
   ],
   "license": "MIT",
   "author": "Guillermo Espinosa",
@@ -32,7 +34,9 @@
   "files": [
     "dist",
     "schemas",
-    "skills"
+    "skills",
+    ".claude-plugin",
+    "hooks"
   ],
   "engines": {
     "node": ">=22.12"

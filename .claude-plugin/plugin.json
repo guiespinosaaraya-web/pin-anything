@@ -1,0 +1,16 @@
+{
+  "name": "pin-anything",
+  "version": "0.0.0",
+  "description": "Freeze what your app does before Claude changes it, then prove the change kept that behavior. Adds the pin-anything skill, an MCP server (pin_check, pin_diff, pin_accept) and a hook that runs `pin check` before Claude finishes.",
+  "author": { "name": "Guillermo Espinosa" },
+  "homepage": "https://github.com/guiespinosaaraya-web/pin-anything",
+  "repository": "https://github.com/guiespinosaaraya-web/pin-anything",
+  "license": "MIT",
+  "keywords": ["snapshot", "characterization-tests", "refactoring", "upgrades", "regression"],
+  "mcpServers": {
+    "pin-anything": {
+      "command": "npx",
+      "args": ["--yes", "pin-anything", "mcp"]
+    }
+  }
+}

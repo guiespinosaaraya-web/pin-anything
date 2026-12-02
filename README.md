@@ -4,7 +4,7 @@
 
 pin-anything runs your app from the outside (its commands and HTTP endpoints), stores what comes out as readable snapshots, and tells you when a change alters something that was not supposed to change. It works with any language you can run, because it never looks inside.
 
-> **Status: early development.** `init`, `capture`, `check` and `accept` work for commands and HTTP APIs. Agent integration is being built now. Star the repo to follow along.
+> **Status: early development.** `discover`, `capture`, `check` and `accept` work for commands and HTTP APIs, and coding agents can use them through a Claude Code plugin, an MCP server and `AGENTS.md`. The first npm release is next. Star the repo to follow along.
 
 ## How it works
 
@@ -24,6 +24,18 @@ npx pin-anything accept api/list-users --reason "pagination is intentional"
 - **No secrets in git.** Tokens, keys, passwords, cookies and emails are redacted before anything is written to disk.
 - **Honest accepts.** Every accepted change needs a reason and is logged, so an agent cannot quietly "make it green".
 
+## Use it from your coding agent
+
+**Claude Code:** the plugin bundles the skill, an MCP server and a hook that runs `pin check` before Claude says it is done.
+
+```
+/plugin install pin-anything --marketplace guiespinosaaraya-web/pin-anything
+```
+
+**Codex, Cursor, OpenCode and others:** add the MCP server (`npx --yes pin-anything mcp`), and add the rules to `AGENTS.md` with `npx pin-anything init --agents`.
+
+The MCP server gives the agent three tools: `pin_check`, `pin_diff` and `pin_accept`. The setup for each agent is in [docs/agents.md](docs/agents.md).
+
 ## Roadmap
 
 - [x] File formats, JSON Schemas and CLI skeleton
@@ -36,7 +48,8 @@ npx pin-anything accept api/list-users --reason "pagination is intentional"
 - [x] Surface discovery for Node: `bin` commands and Express-style routes (`pin discover`)
 - [x] Surface discovery for Python: FastAPI and Flask routes, `[project.scripts]` commands
 - [x] Agent skill (`skills/pin-anything/SKILL.md`): when to freeze, how to pick cases, how to read a diff, never accept to go green
-- [ ] Claude Code plugin with a hook, MCP server, setup for Codex, Cursor and OpenCode
+- [x] Claude Code plugin with a Stop hook, MCP server (`pin mcp`), `AGENTS.md` setup for Codex, Cursor and OpenCode
+- [ ] Example projects, demo, first npm release
 
 ## License
 
