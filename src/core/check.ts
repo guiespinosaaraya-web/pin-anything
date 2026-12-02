@@ -10,7 +10,7 @@ import { runSurface } from "./capture.js";
 import { diffCase, type CaseDiff } from "./diff.js";
 import { ExitCode, PinError } from "./errors.js";
 import { pendingLayout, type Layout } from "./layout.js";
-import { normalizeSnapshot, rulesFor, withVolatile } from "./normalize.js";
+import { normalizeSnapshot, resolveRules, rulesFor, withVolatile } from "./normalize.js";
 import type { Config } from "./schema.js";
 import { appendHistory, deleteCase, gcBlobs, listCases, readCase, writeCase, type CaseKey } from "./store.js";
 
@@ -115,4 +115,31 @@ export async function acceptCases(l: Layout, keys: CaseKey[], reason: string, by
   }
   await gcBlobs(pending);
   await gcBlobs(l);
+}
+
+export interface PendingDiff {
+  surface: string;
+  case: string;
+  diff: CaseDiff;
+}
+
+/**
+ * The changes the last `pin check` left pending, compared with the stored
+ * snapshots. Nothing is run, so this is cheap and shows exactly what `accept` would store.
+ */
+export async function pendingDiffs(config: Config, l: Layout, keys?: CaseKey[]): Promise<PendingDiff[]> {
+  const pending = pendingLayout(l);
+  const all = await listCases(pending);
+  const wanted = keys ? all.filter((k) => keys.some((w) => w.surface === k.surface && w.case === k.case)) : all;
+  const out: PendingDiff[] = [];
+  for (const key of wanted) {
+    const before = await readCase(l, key);
+    const after = await readCase(pending, key);
+    if (!before || !after) continue;
+    const surface = config.surfaces.find((s) => s.id === key.surface);
+    const base = surface ? rulesFor(config, surface) : resolveRules(config.normalize);
+    const rules = withVolatile(base, before.volatile);
+    out.push({ ...key, diff: diffCase(normalizeSnapshot(before, rules), normalizeSnapshot(after, rules)) });
+  }
+  return out;
 }

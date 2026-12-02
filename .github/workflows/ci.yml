@@ -37,3 +37,6 @@ jobs:
           npx pin --version
           npx pin init
           test -f pin.yaml
+          echo '{"jsonrpc":"2.0","id":1,"method":"ping"}' | npx pin mcp | grep -F '"result":{}'
+          test -f node_modules/pin-anything/hooks/pin-stop.mjs
+          test -f node_modules/pin-anything/.claude-plugin/plugin.json

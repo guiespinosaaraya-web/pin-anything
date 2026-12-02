@@ -45,6 +45,8 @@ npx pin-anything check          # human-readable diff, exit 1 if anything change
 npx pin-anything check --json   # the same, for you to parse
 ```
 
+If the `pin_check`, `pin_diff` and `pin_accept` MCP tools are available, you can use them instead of the commands. They do the same thing and follow the same rules.
+
 Exit codes: `0` nothing changed, `1` behavior changed or a case was never captured, `2` bad usage or invalid `pin.yaml`, `3` a case could not run (the app did not start, a timeout).
 
 ## Read a diff
