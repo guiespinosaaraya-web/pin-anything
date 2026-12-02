@@ -18,3 +18,8 @@ export * from "./check.js";
 export * from "./discover.js";
 export * from "./report.js";
 export * from "./agents.js";
+export { fillParams } from "./discover-util.js";
+export { findGoRoutes } from "./discover-go.js";
+export { findRustRoutes, cargoBinaries } from "./discover-rust.js";
+export { findRailsRoutes, findSinatraRoutes } from "./discover-ruby.js";
+export { openApiCases, exampleFor, findOpenApi } from "./discover-openapi.js";

@@ -10,78 +10,25 @@
  * Node support: `bin` entries of package.json (as CLI surfaces with --help and
  * --version cases) and Express-style routes (`app.get("/users", …)`) as an HTTP
  * surface started with the project's start script.
+ *
+ * Go, Rust and Ruby live in discover-go.ts, discover-rust.ts and discover-ruby.ts.
+ * An OpenAPI or Swagger file, if there is one, adds examples (discover-openapi.ts).
  */
-import { readdir, readFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { isMap, isSeq, parseDocument, stringify, type YAMLSeq } from "yaml";
-import type { ConfigInput } from "./schema.js";
+import { discoverGo } from "./discover-go.js";
+import { discoverOpenApi } from "./discover-openapi.js";
+import { discoverRuby } from "./discover-ruby.js";
+import { discoverRust } from "./discover-rust.js";
+import { MAX_FILE_BYTES, readJson, readText, slug, sourceFiles, uniqueIds, type Route, type SurfaceProposal } from "./discover-util.js";
 
-export type SurfaceProposal = NonNullable<ConfigInput["surfaces"]>[number];
+export { slug, type Route, type SurfaceProposal } from "./discover-util.js";
 
 export interface Inventory {
   surfaces: SurfaceProposal[];
   /** Things a person should know or decide (e.g. route parameters filled with examples). */
   notes: string[];
-}
-
-const SKIP_DIRS = new Set(["node_modules", ".git", ".pin", "dist", "build", "out", "coverage", ".next", ".venv", "venv", "env", "vendor", "target", "__pycache__", "site-packages", "migrations"]);
-const SOURCE = /\.(?:[cm]?js|[cm]?ts|jsx|tsx)$/;
-const TEST_FILE = /(?:^|[./])(?:test|spec)s?\.|(?:^|\/)(?:__tests__|tests?)\//;
-const MAX_FILES = 2000;
-const MAX_FILE_BYTES = 512 * 1024;
-
-/** Lowercase id safe for pin.yaml: letters, digits and dashes. */
-export function slug(text: string): string {
-  const s = text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60)
-    .replace(/-+$/, "");
-  return s === "" ? "root" : s;
-}
-
-function uniqueIds<T extends { id: string }>(items: T[]): T[] {
-  const seen = new Map<string, number>();
-  return items.map((item) => {
-    const n = (seen.get(item.id) ?? 0) + 1;
-    seen.set(item.id, n);
-    return n === 1 ? item : { ...item, id: `${item.id}-${n}` };
-  });
-}
-
-async function readJson(file: string): Promise<Record<string, unknown> | undefined> {
-  try {
-    return JSON.parse(await readFile(file, "utf8")) as Record<string, unknown>;
-  } catch {
-    return undefined;
-  }
-}
-
-async function sourceFiles(root: string, pattern: RegExp = SOURCE): Promise<string[]> {
-  const out: string[] = [];
-  const walk = async (dir: string, rel: string) => {
-    if (out.length >= MAX_FILES) return;
-    let entries;
-    try {
-      entries = await readdir(dir, { withFileTypes: true });
-    } catch {
-      return;
-    }
-    for (const e of entries.sort((a, b) => a.name.localeCompare(b.name))) {
-      const r = rel === "" ? e.name : `${rel}/${e.name}`;
-      if (e.isDirectory() && !SKIP_DIRS.has(e.name) && !e.name.startsWith(".")) await walk(path.join(dir, e.name), r);
-      else if (e.isFile() && pattern.test(e.name) && !TEST_FILE.test(r) && !/(^|\/)test_[^/]*\.py$/.test(r) && !e.name.endsWith(".d.ts")) out.push(r);
-    }
-  };
-  await walk(root, "");
-  return out;
-}
-
-export interface Route {
-  method: string;
-  path: string;
-  file: string;
 }
 
 const ROUTE = /\b(?:app|router|server|api|routes?)\s*\.\s*(get|post|put|patch|delete)\s*\(\s*(['"`])(\/[^'"`]*)\2/g;
@@ -178,6 +125,11 @@ export async function discoverProject(root: string): Promise<Inventory> {
   }
 
   await discoverPython(root, surfaces, notes);
+  await discoverGo(root, surfaces, notes);
+  await discoverRust(root, surfaces, notes);
+  await discoverRuby(root, surfaces, notes);
+  // Last: the spec improves the cases the code readers found, or proposes its own.
+  await discoverOpenApi(root, surfaces, notes);
 
   if (surfaces.length === 0) {
     notes.push("Nothing found to propose. Add surfaces to pin.yaml by hand (see docs/format.md).");
@@ -232,14 +184,6 @@ export function pyprojectScripts(text: string): string[] {
     if (kv) names.push(kv[1]!);
   }
   return names;
-}
-
-async function readText(file: string): Promise<string | undefined> {
-  try {
-    return await readFile(file, "utf8");
-  } catch {
-    return undefined;
-  }
 }
 
 async function discoverPython(root: string, surfaces: SurfaceProposal[], notes: string[]): Promise<void> {
