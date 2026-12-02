@@ -51,13 +51,21 @@ export async function run(argv: string[], io: Io = defaultIo): Promise<number> {
     .command("capture")
     .description("run every case and store its output in .pin/")
     .argument("[surface]", "only this surface")
-    .action(async (surface: string | undefined) => {
+    .option("--runs <n>", "run each case n times to find values that change on their own", "2")
+    .action(async (surface: string | undefined, opts: { runs: string }) => {
+      const runs = Number(opts.runs);
+      if (!Number.isInteger(runs) || runs < 1) throw new PinError("--runs must be a whole number of at least 1", ExitCode.Usage);
       const l = layout(root());
       const results = await captureProject(await config(), l, {
         surface,
+        runs,
         onResult: (r) => {
           const name = `${r.surface}/${r.case}`;
-          if (r.status === "captured") io.out(`captured ${name} (${r.durationMs} ms)`);
+          if (r.status === "captured") {
+            const extra = r.volatile > 0 ? `, ${r.volatile} volatile value${r.volatile === 1 ? "" : "s"} masked` : "";
+            io.out(`captured ${name} (${r.durationMs} ms${extra})`);
+            for (const u of r.unstable) io.err(`  warning: changes on its own between runs: ${u}`);
+          }
           else if (r.status === "skipped") io.out(`skipped  ${name}: ${r.reason}`);
           else io.err(`failed   ${name}: ${r.error}`);
         },

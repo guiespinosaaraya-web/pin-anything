@@ -185,7 +185,12 @@ export function diffCase(before: CaseSnapshot, after: CaseSnapshot): CaseDiff {
       else if (!x && y) changes.push({ kind: "added", path: ["files", p], after: y });
       else if (x && y) {
         changes.push(...diffValues(x.change, y.change, ["files", p, "change"]));
-        changes.push(...diffText(x.content, y.content, ["files", p, "content"]));
+        if (x.content === undefined && y.content === undefined) {
+          // Binary or large files: only the hash tells us whether they changed.
+          changes.push(...diffValues(x.sha256, y.sha256, ["files", p, "sha256"]));
+        } else {
+          changes.push(...diffText(x.content, y.content, ["files", p, "content"]));
+        }
       }
     }
   } else if (before.kind === "http" && after.kind === "http") {

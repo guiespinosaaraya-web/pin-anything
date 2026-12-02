@@ -20,6 +20,8 @@ npx pin-anything accept api/list-users --reason "pagination is intentional"
 - **Black box.** Commands and HTTP endpoints, any language.
 - **Readable snapshots.** One JSON file per case, made to be reviewed in a git diff. See [docs/format.md](docs/format.md).
 - **Safe by default.** A test environment is mandatory in `pin.yaml`, production-like names are refused, and every command runs in a throwaway copy of your project, so it never writes to your checkout.
+- **No flaky snapshots.** Timestamps, UUIDs and ports are normalized, and each case runs twice at capture time so values that change on their own are found and masked automatically.
+- **No secrets in git.** Tokens, keys, passwords, cookies and emails are redacted before anything is written to disk.
 - **Honest accepts.** Every accepted change needs a reason and is logged, so an agent cannot quietly "make it green".
 
 ## Roadmap
@@ -28,7 +30,7 @@ npx pin-anything accept api/list-users --reason "pagination is intentional"
 - [x] Snapshot store
 - [x] Semantic diff (JSON field by field, text and files line by line)
 - [x] CLI capture: run, stdin, env, exit code, timeouts, isolated working copy, touched files, output limits (`pin capture` works for commands)
-- [ ] Noise normalizer (dates, ids, ports) and secret redaction
+- [x] Noise normalizer (dates, UUIDs, ports, custom rules), volatile value detection and secret redaction
 - [ ] HTTP capture
 - [ ] `check` and `accept`
 - [ ] Surface discovery (package.json, Express, FastAPI…)

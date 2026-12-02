@@ -40,6 +40,86 @@
           "exclusiveMinimum": 0,
           "maximum": 9007199254740991
         },
+        "normalize": {
+          "type": "object",
+          "properties": {
+            "builtin": {
+              "default": {},
+              "type": "object",
+              "properties": {
+                "timestamps": {
+                  "default": true,
+                  "type": "boolean"
+                },
+                "uuids": {
+                  "default": true,
+                  "type": "boolean"
+                },
+                "ports": {
+                  "default": true,
+                  "type": "boolean"
+                },
+                "durations": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "volatile_headers": {
+                  "default": true,
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
+            },
+            "replace": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "pattern": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "with": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "pattern",
+                  "with"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "ignore": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "unordered": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "redact": {
+              "type": "object",
+              "properties": {
+                "emails": {
+                  "default": true,
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
         "cases": {
           "default": [],
           "type": "array",
@@ -137,6 +217,86 @@
               "type": "integer",
               "exclusiveMinimum": 0,
               "maximum": 9007199254740991
+            }
+          },
+          "additionalProperties": false
+        },
+        "normalize": {
+          "type": "object",
+          "properties": {
+            "builtin": {
+              "default": {},
+              "type": "object",
+              "properties": {
+                "timestamps": {
+                  "default": true,
+                  "type": "boolean"
+                },
+                "uuids": {
+                  "default": true,
+                  "type": "boolean"
+                },
+                "ports": {
+                  "default": true,
+                  "type": "boolean"
+                },
+                "durations": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "volatile_headers": {
+                  "default": true,
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
+            },
+            "replace": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "pattern": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "with": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "pattern",
+                  "with"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "ignore": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "unordered": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "redact": {
+              "type": "object",
+              "properties": {
+                "emails": {
+                  "default": true,
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
             }
           },
           "additionalProperties": false
