@@ -1,0 +1,14 @@
+{
+  "name": "pin-anything",
+  "owner": { "name": "Guillermo Espinosa" },
+  "metadata": {
+    "description": "Black-box snapshot tests for CLIs and HTTP APIs, made for coding agents."
+  },
+  "plugins": [
+    {
+      "name": "pin-anything",
+      "source": "./",
+      "description": "Freeze what your app does before Claude changes it, then prove the change kept that behavior."
+    }
+  ]
+}

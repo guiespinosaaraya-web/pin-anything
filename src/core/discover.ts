@@ -4,6 +4,9 @@
  * The result is a list of surfaces in pin.yaml shape that a person or an agent
  * edits before capturing. Discovery only reads files; it never runs anything.
  *
+ * Python support: `[project.scripts]` commands, and FastAPI / Flask routes as an
+ * HTTP surface started with uvicorn or flask on `{port}`.
+ *
  * Node support: `bin` entries of package.json (as CLI surfaces with --help and
  * --version cases) and Express-style routes (`app.get("/users", …)`) as an HTTP
  * surface started with the project's start script.
@@ -21,7 +24,7 @@ export interface Inventory {
   notes: string[];
 }
 
-const SKIP_DIRS = new Set(["node_modules", ".git", ".pin", "dist", "build", "out", "coverage", ".next", ".venv", "venv", "vendor", "target"]);
+const SKIP_DIRS = new Set(["node_modules", ".git", ".pin", "dist", "build", "out", "coverage", ".next", ".venv", "venv", "env", "vendor", "target", "__pycache__", "site-packages", "migrations"]);
 const SOURCE = /\.(?:[cm]?js|[cm]?ts|jsx|tsx)$/;
 const TEST_FILE = /(?:^|[./])(?:test|spec)s?\.|(?:^|\/)(?:__tests__|tests?)\//;
 const MAX_FILES = 2000;
@@ -55,7 +58,7 @@ async function readJson(file: string): Promise<Record<string, unknown> | undefin
   }
 }
 
-async function sourceFiles(root: string): Promise<string[]> {
+async function sourceFiles(root: string, pattern: RegExp = SOURCE): Promise<string[]> {
   const out: string[] = [];
   const walk = async (dir: string, rel: string) => {
     if (out.length >= MAX_FILES) return;
@@ -68,7 +71,7 @@ async function sourceFiles(root: string): Promise<string[]> {
     for (const e of entries.sort((a, b) => a.name.localeCompare(b.name))) {
       const r = rel === "" ? e.name : `${rel}/${e.name}`;
       if (e.isDirectory() && !SKIP_DIRS.has(e.name) && !e.name.startsWith(".")) await walk(path.join(dir, e.name), r);
-      else if (e.isFile() && SOURCE.test(e.name) && !TEST_FILE.test(r) && !e.name.endsWith(".d.ts")) out.push(r);
+      else if (e.isFile() && pattern.test(e.name) && !TEST_FILE.test(r) && !/(^|\/)test_[^/]*\.py$/.test(r) && !e.name.endsWith(".d.ts")) out.push(r);
     }
   };
   await walk(root, "");
@@ -174,10 +177,137 @@ export async function discoverProject(root: string): Promise<Inventory> {
     }
   }
 
+  await discoverPython(root, surfaces, notes);
+
   if (surfaces.length === 0) {
     notes.push("Nothing found to propose. Add surfaces to pin.yaml by hand (see docs/format.md).");
   }
   return { surfaces: uniqueIds(surfaces), notes };
+}
+
+// ---------------------------------------------------------------------------
+// Python: FastAPI, Flask and [project.scripts]
+// ---------------------------------------------------------------------------
+
+const PY_DECORATOR = /^\s*@(\w+)\.(get|post|put|patch|delete|route|api_route)\(\s*(?:path\s*=\s*)?(['"])(\/[^'"]*)\3([^)\n]*)\)?/gm;
+
+/** Find FastAPI (`@app.get("/x")`) and Flask (`@app.route("/x", methods=[...])`, `@bp.post`) routes. */
+export function findPythonRoutes(text: string, file: string): Route[] {
+  const out: Route[] = [];
+  for (const m of text.matchAll(PY_DECORATOR)) {
+    const kind = m[2]!;
+    const rest = m[5] ?? "";
+    if (kind === "route" || kind === "api_route") {
+      const methods = /methods\s*=\s*\[([^\]]*)\]/.exec(rest)?.[1];
+      const list = methods ? [...methods.matchAll(/['"](\w+)['"]/g)].map((x) => x[1]!.toUpperCase()) : ["GET"];
+      for (const method of list) if (method !== "HEAD" && method !== "OPTIONS") out.push({ method, path: m[4]!, file });
+    } else {
+      out.push({ method: kind.toUpperCase(), path: m[4]!, file });
+    }
+  }
+  return out;
+}
+
+/** `{item_id}` and `<int:item_id>` → `1`. */
+function examplePythonPath(p: string): { path: string; params: string[] } {
+  const params: string[] = [];
+  const filled = p.replace(/\{([A-Za-z_]\w*)(?::[^}]*)?\}|<(?:\w+:)?([A-Za-z_]\w*)>/g, (_, a?: string, b?: string) => {
+    params.push((a ?? b)!);
+    return "1";
+  });
+  return { path: filled, params };
+}
+
+/** Very small TOML reader for `[project.scripts]` / `[tool.poetry.scripts]` tables. */
+export function pyprojectScripts(text: string): string[] {
+  const names: string[] = [];
+  let inScripts = false;
+  for (const line of text.split(/\r?\n/)) {
+    const header = /^\s*\[([^\]]+)\]\s*$/.exec(line);
+    if (header) {
+      inScripts = header[1] === "project.scripts" || header[1] === "tool.poetry.scripts";
+      continue;
+    }
+    const kv = inScripts ? /^\s*["']?([A-Za-z0-9_.-]+)["']?\s*=/.exec(line) : null;
+    if (kv) names.push(kv[1]!);
+  }
+  return names;
+}
+
+async function readText(file: string): Promise<string | undefined> {
+  try {
+    return await readFile(file, "utf8");
+  } catch {
+    return undefined;
+  }
+}
+
+async function discoverPython(root: string, surfaces: SurfaceProposal[], notes: string[]): Promise<void> {
+  const pyproject = await readText(path.join(root, "pyproject.toml"));
+  const requirements = `${pyproject ?? ""}\n${(await readText(path.join(root, "requirements.txt"))) ?? ""}`.toLowerCase();
+  for (const name of pyproject ? pyprojectScripts(pyproject) : []) {
+    surfaces.push({
+      id: slug(name),
+      kind: "cli",
+      description: `the \`${name}\` command (install the project in your environment first)`,
+      run: name,
+      cases: [{ id: "help", args: ["--help"] }],
+    });
+  }
+
+  const files = await sourceFiles(root, /\.py$/);
+  const routes: Route[] = [];
+  let app: { module: string; variable: string; framework: "fastapi" | "flask" } | undefined;
+  for (const file of files) {
+    const text = await readText(path.join(root, file));
+    if (!text || text.length > MAX_FILE_BYTES) continue;
+    routes.push(...findPythonRoutes(text, file));
+    if (!app) {
+      const m = /^(\w+)\s*=\s*(FastAPI|Flask)\(/m.exec(text);
+      if (m) {
+        const module = file.replace(/\.py$/, "").replace(/\/__init__$/, "").split("/").join(".");
+        app = { module, variable: m[1]!, framework: m[2] === "FastAPI" ? "fastapi" : "flask" };
+      }
+    }
+  }
+  const framework = app?.framework ?? (/\bfastapi\b/.test(requirements) ? "fastapi" : /\bflask\b/.test(requirements) ? "flask" : undefined);
+  if (routes.length === 0 && !framework) return;
+
+  let start: string;
+  if (app?.framework === "fastapi") start = `python -m uvicorn ${app.module}:${app.variable} --host 127.0.0.1 --port {port}`;
+  else if (app?.framework === "flask") start = `python -m flask --app ${app.module}:${app.variable} run --host 127.0.0.1 --port {port}`;
+  else {
+    start = "python -m uvicorn main:app --host 127.0.0.1 --port {port}";
+    notes.push("Could not find `app = FastAPI(...)` or `app = Flask(...)`: check the api surface's `start:` command.");
+  }
+  if (app?.module.includes(".")) notes.push(`The app module is \`${app.module}\`; if it is importable differently (for example from src/), adjust \`start:\`.`);
+
+  const seen = new Set<string>();
+  const cases = [];
+  for (const r of routes) {
+    const key = `${r.method} ${r.path}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const ex = examplePythonPath(r.path);
+    if (ex.params.length > 0) notes.push(`${key} (${r.file}): ${ex.params.join(", ")} filled with 1; use an id that exists in your test data.`);
+    const isGet = r.method === "GET";
+    cases.push({
+      id: slug(`${r.method} ${r.path.replace(/<(?:\w+:)?(\w+)>/g, "$1").replace(/\{(\w+)(?::[^}]*)?\}/g, "$1")}`),
+      ...(isGet ? {} : { method: r.method as "POST" }),
+      path: ex.path,
+      ...(isGet || r.method === "DELETE" ? {} : { body: {}, description: "TODO: fill in a realistic request body for your test data" }),
+    });
+  }
+  const health = routes.find((r) => r.method === "GET" && /^\/(health|healthz|ping|status|ready)\b/.test(r.path));
+  surfaces.push({
+    id: surfaces.some((s) => s.id === "api") ? "py-api" : "api",
+    kind: "http",
+    description: framework ? `${framework} app` : "HTTP app",
+    start,
+    base_url: "http://127.0.0.1:{port}",
+    ready: { path: health?.path ?? (framework === "fastapi" ? "/docs" : "/") },
+    cases: uniqueIds(cases),
+  });
 }
 
 /**

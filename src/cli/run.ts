@@ -3,13 +3,15 @@ import path from "node:path";
 import { Command, CommanderError } from "commander";
 import { captureProject } from "../core/capture.js";
 import { acceptCases, checkProject, resolveAcceptTargets, type CheckResult } from "../core/check.js";
-import { caseDiffToJson, formatCaseDiff } from "../core/diff.js";
 import { loadConfig, parseConfig } from "../core/config.js";
 import { discoverProject, inventoryToYaml, mergeIntoConfig } from "../core/discover.js";
 import { ExitCode, PinError } from "../core/errors.js";
 import { initProject } from "../core/init.js";
+import { writeAgentsBlock } from "../core/agents.js";
 import { layout } from "../core/layout.js";
+import { checkReportToJson, checkSummary, countStatus, formatCheckResult } from "../core/report.js";
 import { PIN_VERSION } from "../core/version.js";
+import { serveStdio } from "../mcp/server.js";
 
 export interface Io {
   out: (line: string) => void;
@@ -47,10 +49,15 @@ export async function run(argv: string[], io: Io = defaultIo): Promise<number> {
     .command("init")
     .description("create pin.yaml and the .pin/ folder")
     .option("-f, --force", "overwrite existing files")
-    .action(async (opts: { force?: boolean }) => {
+    .option("--agents", "also add pin-anything instructions to AGENTS.md (read by Codex, Cursor, OpenCode and others)")
+    .action(async (opts: { force?: boolean; agents?: boolean }) => {
       const res = await initProject(root(), opts);
       for (const f of res.created) io.out(`created ${path.relative(io.cwd, f) || f}`);
       for (const f of res.skipped) io.out(`kept    ${path.relative(io.cwd, f) || f} (already exists, use --force to overwrite)`);
+      if (opts.agents) {
+        const a = await writeAgentsBlock(root());
+        io.out(`${a.action.padEnd(7)} ${path.relative(io.cwd, a.file) || a.file} (pin-anything instructions for coding agents)`);
+      }
       io.out("Next: describe your commands or endpoints in pin.yaml, then run `pin capture`.");
     });
 
@@ -124,35 +131,13 @@ export async function run(argv: string[], io: Io = defaultIo): Promise<number> {
         onResult: opts.json
           ? undefined
           : (r) => {
-              const name = `${r.surface}/${r.case}`;
-              if (r.status === "unchanged") io.out(`ok       ${name}`);
-              else if (r.status === "missing") io.out(`missing  ${name}: not captured yet, run \`pin capture\``);
-              else if (r.status === "failed") io.err(`failed   ${name}: ${r.error}`);
-              else io.out(formatCaseDiff(r.diff).replace(/^/, "changed  "));
+              const line = formatCheckResult(r);
+              (line.stream === "err" ? io.err : io.out)(line.text);
             },
       });
-      const count = (s: CheckResult["status"]) => report.results.filter((r) => r.status === s).length;
-      if (opts.json) {
-        io.out(
-          JSON.stringify(
-            {
-              ok: count("changed") + count("missing") + count("failed") === 0,
-              results: report.results.map((r) => (r.status === "changed" ? { ...r, diff: caseDiffToJson(r.diff) } : r)),
-              orphans: report.orphans.map((o) => `${o.surface}/${o.case}`),
-            },
-            null,
-            2,
-          ),
-        );
-      } else {
-        for (const o of report.orphans) io.out(`orphan   ${o.surface}/${o.case}: stored but no longer in pin.yaml`);
-        io.out(`${count("unchanged")} unchanged, ${count("changed")} changed, ${count("missing")} missing, ${count("failed")} failed.`);
-        const changed = report.results.filter((r) => r.status === "changed");
-        if (changed.length > 0) {
-          io.out("If a change is intended, accept it with a reason:");
-          io.out(`  pin accept ${changed[0]!.surface}/${changed[0]!.case} --reason "<why this change is intended>"`);
-        }
-      }
+      const count = (s: CheckResult["status"]) => countStatus(report, s);
+      if (opts.json) io.out(JSON.stringify(checkReportToJson(report), null, 2));
+      else for (const line of checkSummary(report)) io.out(line);
       if (count("failed") > 0) throw new SilentExit(ExitCode.Internal);
       if (count("changed") + count("missing") > 0) throw new SilentExit(ExitCode.Changed);
     });
@@ -169,6 +154,13 @@ export async function run(argv: string[], io: Io = defaultIo): Promise<number> {
       const keys = await resolveAcceptTargets(l, specs);
       await acceptCases(l, keys, opts.reason, opts.by);
       for (const k of keys) io.out(`accepted ${k.surface}/${k.case}`);
+    });
+
+  program
+    .command("mcp")
+    .description("serve pin_check, pin_diff and pin_accept to coding agents over MCP (stdio)")
+    .action(async () => {
+      await serveStdio(root());
     });
 
   try {
