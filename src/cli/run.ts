@@ -1,6 +1,8 @@
 import path from "node:path";
 import { Command, CommanderError } from "commander";
 import { captureProject } from "../core/capture.js";
+import { acceptCases, checkProject, resolveAcceptTargets, type CheckResult } from "../core/check.js";
+import { caseDiffToJson, formatCaseDiff } from "../core/diff.js";
 import { loadConfig } from "../core/config.js";
 import { ExitCode, PinError } from "../core/errors.js";
 import { initProject } from "../core/init.js";
@@ -19,8 +21,11 @@ const defaultIo: Io = {
   cwd: process.cwd(),
 };
 
-function notYet(command: string, module: string): never {
-  throw new PinError(`\`pin ${command}\` is not implemented yet (planned in ${module}).`, ExitCode.Usage);
+/** Ends a command with an exit code after it has already printed everything. */
+class SilentExit extends Error {
+  constructor(readonly exitCode: number) {
+    super(`exit ${exitCode}`);
+  }
 }
 
 /** Runs the CLI and returns the exit code instead of exiting, so it is testable. */
@@ -80,19 +85,59 @@ export async function run(argv: string[], io: Io = defaultIo): Promise<number> {
     .command("check")
     .description("run every case again and report what changed (exit 1 on changes)")
     .argument("[surface]", "only this surface")
-    .action(async () => {
-      await config();
-      notYet("check", "M6");
+    .option("--json", "print a machine-readable report")
+    .action(async (surface: string | undefined, opts: { json?: boolean }) => {
+      const l = layout(root());
+      const report = await checkProject(await config(), l, {
+        surface,
+        onResult: opts.json
+          ? undefined
+          : (r) => {
+              const name = `${r.surface}/${r.case}`;
+              if (r.status === "unchanged") io.out(`ok       ${name}`);
+              else if (r.status === "missing") io.out(`missing  ${name}: not captured yet, run \`pin capture\``);
+              else if (r.status === "failed") io.err(`failed   ${name}: ${r.error}`);
+              else io.out(formatCaseDiff(r.diff).replace(/^/, "changed  "));
+            },
+      });
+      const count = (s: CheckResult["status"]) => report.results.filter((r) => r.status === s).length;
+      if (opts.json) {
+        io.out(
+          JSON.stringify(
+            {
+              ok: count("changed") + count("missing") + count("failed") === 0,
+              results: report.results.map((r) => (r.status === "changed" ? { ...r, diff: caseDiffToJson(r.diff) } : r)),
+              orphans: report.orphans.map((o) => `${o.surface}/${o.case}`),
+            },
+            null,
+            2,
+          ),
+        );
+      } else {
+        for (const o of report.orphans) io.out(`orphan   ${o.surface}/${o.case}: stored but no longer in pin.yaml`);
+        io.out(`${count("unchanged")} unchanged, ${count("changed")} changed, ${count("missing")} missing, ${count("failed")} failed.`);
+        const changed = report.results.filter((r) => r.status === "changed");
+        if (changed.length > 0) {
+          io.out("If a change is intended, accept it with a reason:");
+          io.out(`  pin accept ${changed[0]!.surface}/${changed[0]!.case} --reason "<why this change is intended>"`);
+        }
+      }
+      if (count("failed") > 0) throw new SilentExit(ExitCode.Internal);
+      if (count("changed") + count("missing") > 0) throw new SilentExit(ExitCode.Changed);
     });
 
   program
     .command("accept")
-    .description("accept an intentional change; a reason is required")
-    .argument("<case>", "case to accept, as <surface>/<case>")
+    .description("accept intentional changes found by `pin check`; a reason is required")
+    .argument("<cases...>", "cases to accept, as <surface>/<case> or <surface>/*")
     .requiredOption("-r, --reason <text>", "why the change is intentional")
-    .action(async () => {
+    .option("--by <name>", "who accepted it (recorded in .pin/history.jsonl)")
+    .action(async (specs: string[], opts: { reason: string; by?: string }) => {
       await config();
-      notYet("accept", "M6");
+      const l = layout(root());
+      const keys = await resolveAcceptTargets(l, specs);
+      await acceptCases(l, keys, opts.reason, opts.by);
+      for (const k of keys) io.out(`accepted ${k.surface}/${k.case}`);
     });
 
   try {
@@ -103,6 +148,7 @@ export async function run(argv: string[], io: Io = defaultIo): Promise<number> {
       // --help and --version end here with exitCode 0.
       return err.exitCode === 0 ? ExitCode.Ok : ExitCode.Usage;
     }
+    if (err instanceof SilentExit) return err.exitCode;
     if (err instanceof PinError) {
       io.err(`pin: ${err.message}`);
       for (const d of err.details) io.err(`  - ${d}`);

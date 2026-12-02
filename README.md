@@ -4,9 +4,9 @@
 
 pin-anything runs your app from the outside (its commands and HTTP endpoints), stores what comes out as readable snapshots, and tells you when a change alters something that was not supposed to change. It works with any language you can run, because it never looks inside.
 
-> **Status: early development.** The file formats and the CLI skeleton are in place; capturing and checking are being built now. Star the repo to follow along.
+> **Status: early development.** `init`, `capture`, `check` and `accept` work for commands and HTTP APIs. Agent integration is being built now. Star the repo to follow along.
 
-## How it will work
+## How it works
 
 ```bash
 npx pin-anything init      # writes pin.yaml and .pin/
@@ -32,7 +32,7 @@ npx pin-anything accept api/list-users --reason "pagination is intentional"
 - [x] CLI capture: run, stdin, env, exit code, timeouts, isolated working copy, touched files, output limits (`pin capture` works for commands)
 - [x] Noise normalizer (dates, UUIDs, ports, custom rules), volatile value detection and secret redaction
 - [x] HTTP capture: start the app on a free port, wait until it answers, call each endpoint, stop and clean up
-- [ ] `check` and `accept`
+- [x] `check` (exit 1 with a readable diff, `--json` for agents) and `accept` (reason required, logged)
 - [ ] Surface discovery (package.json, Express, FastAPI…)
 - [ ] Agent skill, Claude Code hook and MCP server
 

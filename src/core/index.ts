@@ -14,3 +14,4 @@ export * from "./normalize.js";
 export * from "./redact.js";
 export * from "./volatile.js";
 export * from "./capture-http.js";
+export * from "./check.js";
