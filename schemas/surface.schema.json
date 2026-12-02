@@ -199,8 +199,21 @@
           "type": "string"
         },
         "base_url": {
+          "type": "string"
+        },
+        "isolation": {
+          "default": "copy",
           "type": "string",
-          "format": "uri"
+          "enum": [
+            "copy",
+            "none"
+          ]
+        },
+        "max_output_bytes": {
+          "default": 5242880,
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
         },
         "ready": {
           "default": {},

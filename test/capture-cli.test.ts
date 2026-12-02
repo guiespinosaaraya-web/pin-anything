@@ -94,7 +94,7 @@ describe("runCliCase", () => {
 });
 
 describe("pin capture", () => {
-  it("captures CLI cases into .pin/ and skips HTTP ones for now", async () => {
+  it("captures CLI cases into .pin/", async () => {
     const yaml = `version: 1
 environment: { name: test }
 surfaces:
@@ -106,17 +106,12 @@ surfaces:
       - id: upper
         args: [stdin]
         stdin: "abc"
-  - id: api
-    kind: http
-    start: npm start
-    base_url: http://127.0.0.1:3000
-    cases: [{ id: home, path: / }]
 `;
     await writeFile(path.join(dir, "pin.yaml"), yaml);
     const out: string[] = [];
     const code = await run(["capture"], { out: (l) => out.push(l), err: (l) => out.push(l), cwd: dir });
     expect(code).toBe(0);
-    expect(out.at(-1)).toBe("2 captured, 1 skipped, 0 failed.");
+    expect(out.at(-1)).toBe("2 captured, 0 skipped, 0 failed.");
     const snap = await readCase(layout(dir), { surface: "probe", case: "upper" });
     expect(snap).toMatchObject({ kind: "cli", output: { stdout: "ABC", exit_code: 0 }, meta: { command: `${RUN} stdin` } });
   });

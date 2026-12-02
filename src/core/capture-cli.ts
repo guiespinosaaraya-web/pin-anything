@@ -62,7 +62,7 @@ export interface CliRun {
   durationMs: number;
 }
 
-function killTree(pid: number): void {
+export function killTree(pid: number): void {
   try {
     if (process.platform === "win32") {
       spawn("taskkill", ["/pid", String(pid), "/T", "/F"], { stdio: "ignore", windowsHide: true });
@@ -136,7 +136,7 @@ function execute(x: Exec): Promise<{ code: number | null; signal: NodeJS.Signals
 }
 
 /** Every spelling of a temp folder path that a program might print. */
-async function pathSpellings(dir: string): Promise<string[]> {
+export async function pathSpellings(dir: string): Promise<string[]> {
   const all = new Set([dir]);
   for (const resolve of [realpath, promisify(realpathCb.native)]) {
     try {
@@ -152,7 +152,7 @@ async function pathSpellings(dir: string): Promise<string[]> {
 /** Placeholder for the throwaway copy's path, so outputs do not change from run to run. */
 export const PROJECT_PLACEHOLDER = "<project>";
 
-function replaceAll(text: string, spellings: string[]): string {
+export function replacePaths(text: string, spellings: string[]): string {
   return spellings.reduce((t, s) => t.split(s).join(PROJECT_PLACEHOLDER), text);
 }
 
@@ -188,7 +188,7 @@ export async function runCliCase(surface: CliSurface, input: CliCaseInput, opts:
     const durationMs = Math.round(performance.now() - started);
     const files = await changedFiles(ws.dir, before, await snapshotTree(ws.dir));
     const spellings = await pathSpellings(ws.dir);
-    const clean = (t: string) => replaceAll(t, spellings);
+    const clean = (t: string) => replacePaths(t, spellings);
     return {
       command,
       durationMs,

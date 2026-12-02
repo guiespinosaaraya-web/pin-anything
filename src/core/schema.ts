@@ -145,7 +145,22 @@ export const HttpSurface = z
     /** Shell command that starts the server, e.g. `npm start`. */
     start: z.string().min(1),
     cwd: z.string().optional(),
-    base_url: z.url({ protocol: /^https?$/ }),
+    /**
+     * Where the server listens. Write `{port}` (e.g. `http://127.0.0.1:{port}`) to let
+     * pin-anything pick a free port; it is passed to the server as the PORT variable.
+     */
+    base_url: z.string().refine((u) => {
+      try {
+        const url = new URL(u.replace("{port}", "1"));
+        return url.protocol === "http:" || url.protocol === "https:";
+      } catch {
+        return false;
+      }
+    }, "must be an http(s) URL, optionally with {port}"),
+    /** `copy` (default): the server runs in a fresh copy of the project for each pass. */
+    isolation: z.enum(["copy", "none"]).default("copy"),
+    /** A response body larger than this fails the case. */
+    max_output_bytes: z.number().int().positive().default(5 * 1024 * 1024),
     ready: z
       .object({
         /** Path polled until it answers before any case runs. */

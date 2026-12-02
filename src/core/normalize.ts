@@ -58,6 +58,9 @@ export const VOLATILE_HEADERS = new Set([
   "server-timing",
   "keep-alive",
   "connection",
+  // transport details: the body itself is compared
+  "content-length",
+  "transfer-encoding",
   "x-powered-by",
 ]);
 
