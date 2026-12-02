@@ -1,0 +1,86 @@
+name: pin-anything check
+description: Run `pin check` on a pull request and comment what behavior changed, case by case.
+author: Guillermo Espinosa
+branding:
+  icon: lock
+  color: blue
+
+inputs:
+  working-directory:
+    description: "Folder that holds pin.yaml."
+    default: "."
+  version:
+    description: "pin-anything version from npm."
+    default: latest
+  pin-command:
+    description: "Command that runs pin, instead of the npm package (for example `node dist/cli/main.js`)."
+    default: ""
+  comment:
+    description: "Comment the report on the pull request (needs `pull-requests: write`). The comment is updated on every push."
+    default: "true"
+  fail-on-change:
+    description: "Fail the job when behavior changed, a case is not captured or a case could not run."
+    default: "true"
+  github-token:
+    description: "Token used to comment."
+    default: ${{ github.token }}
+
+outputs:
+  result:
+    description: "`unchanged`, `changed` or `error`."
+    value: ${{ steps.check.outputs.result }}
+
+runs:
+  using: composite
+  steps:
+    - id: check
+      name: pin check
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        PIN_COMMAND: ${{ inputs.pin-command }}
+        PIN_VERSION: ${{ inputs.version }}
+        REPORT: ${{ runner.temp }}/pin-report.md
+      run: |
+        pin="${PIN_COMMAND:-npx --yes pin-anything@$PIN_VERSION}"
+        set +e
+        eval "$pin check --markdown \"\$REPORT\""
+        code=$?
+        set -e
+        case $code in
+          0) echo "result=unchanged" >> "$GITHUB_OUTPUT" ;;
+          1) echo "result=changed" >> "$GITHUB_OUTPUT" ;;
+          *) echo "result=error" >> "$GITHUB_OUTPUT" ;;
+        esac
+        echo "code=$code" >> "$GITHUB_OUTPUT"
+        if [ -f "$REPORT" ]; then cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"; fi
+
+    - name: Comment on the pull request
+      if: ${{ inputs.comment == 'true' && github.event.pull_request.number }}
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        REPO: ${{ github.repository }}
+        PR: ${{ github.event.pull_request.number }}
+        DIR: ${{ inputs.working-directory }}
+        RESULT: ${{ steps.check.outputs.result }}
+        REPORT: ${{ runner.temp }}/pin-report.md
+      run: |
+        [ -f "$REPORT" ] || exit 0
+        marker="<!-- pin-anything:$DIR -->"
+        body="$(printf '%s\n%s' "$marker" "$(cat "$REPORT")")"
+        existing="$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" --jq "[.[] | select(.body | startswith(\"$marker\"))][0].id // empty" || true)"
+        if [ -n "$existing" ]; then
+          gh api -X PATCH "repos/$REPO/issues/comments/$existing" -f body="$body" > /dev/null \
+            || echo "::warning::pin-anything could not update its comment (a pull request from a fork has a read-only token)."
+        elif [ "$RESULT" != "unchanged" ]; then
+          gh api -X POST "repos/$REPO/issues/$PR/comments" -f body="$body" > /dev/null \
+            || echo "::warning::pin-anything could not comment (a pull request from a fork has a read-only token)."
+        fi
+
+    - name: Fail on change
+      if: ${{ inputs.fail-on-change == 'true' && steps.check.outputs.code != '0' }}
+      shell: bash
+      run: |
+        echo "::error::pin-anything: behavior changed (or a case could not run). See the job summary or the pull request comment."
+        exit 1

@@ -42,6 +42,16 @@ npx pin-anything init --agents      # writes the rules to AGENTS.md
 
 The MCP server gives the agent three tools: `pin_check`, `pin_diff` and `pin_accept`. The setup for each agent is in [docs/agents.md](docs/agents.md).
 
+## Check every pull request
+
+The GitHub Action runs `pin check` on each pull request and comments with the diff when behavior changed:
+
+```yaml
+- uses: guiespinosaaraya-web/pin-anything@v0
+```
+
+It needs `pull-requests: write` to comment. The full workflow and its options are in [docs/github-action.md](docs/github-action.md). For other CI systems, run `npx pin-anything check --markdown report.md` and post the file wherever your team reads it.
+
 ## Why it is different
 
 - **Black box, any language.** It tests what users and other programs see: exit codes, output, files written, status codes, headers and JSON bodies. It does not care whether the code inside is Node, Python, Go or Rust, or whether you just rewrote it in another one.
@@ -78,9 +88,10 @@ The file formats are described in [docs/format.md](docs/format.md), and `pin.yam
 - [x] Agent skill, Claude Code plugin with a Stop hook, MCP server, `AGENTS.md` setup
 - [x] Example projects and demo
 - [x] First npm release (0.1.0)
+- [x] GitHub Action that comments on pull requests (0.2.0)
 - [ ] Recording real traffic as cases
 
-Ideas and bug reports are welcome in [issues](https://github.com/guiespinosaaraya-web/pin-anything/issues).
+Ideas and bug reports are welcome in [issues](https://github.com/guiespinosaaraya-web/pin-anything/issues). See [CONTRIBUTING.md](CONTRIBUTING.md) to work on the code.
 
 ## License
 
