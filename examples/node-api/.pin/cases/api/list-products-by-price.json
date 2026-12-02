@@ -1,0 +1,53 @@
+{
+  "case": "list-products-by-price",
+  "format": 1,
+  "input": {
+    "headers": {},
+    "id": "list-products-by-price",
+    "method": "GET",
+    "path": "/products?sort=price"
+  },
+  "kind": "http",
+  "meta": {
+    "captured_at": "2026-12-02T12:38:58.434Z",
+    "command": "GET http://127.0.0.1:{port}/products?sort=price",
+    "pin_version": "0.1.0"
+  },
+  "output": {
+    "body": {
+      "count": 4,
+      "generated_at": "<timestamp>",
+      "products": [
+        {
+          "id": 1,
+          "name": "Notebook",
+          "price": 4.99,
+          "stock": 120
+        },
+        {
+          "id": 3,
+          "name": "Ink bottle",
+          "price": 7.25,
+          "stock": 0
+        },
+        {
+          "id": 2,
+          "name": "Fountain pen",
+          "price": 24.5,
+          "stock": 8
+        },
+        {
+          "id": 4,
+          "name": "Desk lamp",
+          "price": 39.9,
+          "stock": 15
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "status": 200
+  },
+  "surface": "api"
+}

@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=../../schemas/pin.schema.json
+# Made with `pin discover --write`, then reviewed: realistic ids and bodies,
+# plus the edge cases a refactor could break (sorting, 404s, bad input).
+version: 1
+
+environment:
+  name: test
+  vars:
+    NODE_ENV: test
+
+surfaces:
+  - id: api
+    kind: http
+    description: shop API
+    start: node server.mjs
+    base_url: http://127.0.0.1:{port}
+    ready:
+      path: /health
+    cases:
+      - id: health
+        path: /health
+      - id: list-products
+        path: /products
+      - id: list-products-by-price
+        path: /products?sort=price
+      - id: list-products-bad-sort
+        path: /products?sort=color
+      - id: get-product
+        path: /products/2
+      - id: get-product-missing
+        path: /products/99
+      - id: create-order
+        method: POST
+        path: /orders
+        body: { items: [1, 2, 2] }
+      - id: create-order-empty
+        method: POST
+        path: /orders
+        body: { items: [] }
+      - id: create-order-unknown-product
+        method: POST
+        path: /orders
+        body: { items: [1, 42] }

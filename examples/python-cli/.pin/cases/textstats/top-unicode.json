@@ -1,0 +1,27 @@
+{
+  "case": "top-unicode",
+  "format": 1,
+  "input": {
+    "args": [
+      "top",
+      "-"
+    ],
+    "env": {},
+    "id": "top-unicode",
+    "stdin": "Ñandú ñandú café CAFÉ café don't Don't\n"
+  },
+  "kind": "cli",
+  "meta": {
+    "captured_at": "2026-12-02T12:39:09.555Z",
+    "command": "python -m textstats top -",
+    "pin_version": "0.1.0"
+  },
+  "output": {
+    "exit_code": 0,
+    "files": [],
+    "signal": null,
+    "stderr": "",
+    "stdout": "café   3\ndon't  2\nñandú  2\n"
+  },
+  "surface": "textstats"
+}

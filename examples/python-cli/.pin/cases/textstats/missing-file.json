@@ -1,0 +1,26 @@
+{
+  "case": "missing-file",
+  "format": 1,
+  "input": {
+    "args": [
+      "count",
+      "nope.txt"
+    ],
+    "env": {},
+    "id": "missing-file"
+  },
+  "kind": "cli",
+  "meta": {
+    "captured_at": "2026-12-02T12:39:09.769Z",
+    "command": "python -m textstats count nope.txt",
+    "pin_version": "0.1.0"
+  },
+  "output": {
+    "exit_code": 2,
+    "files": [],
+    "signal": null,
+    "stderr": "textstats: no such file: nope.txt\n",
+    "stdout": ""
+  },
+  "surface": "textstats"
+}

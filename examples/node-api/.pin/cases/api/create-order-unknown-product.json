@@ -1,0 +1,32 @@
+{
+  "case": "create-order-unknown-product",
+  "format": 1,
+  "input": {
+    "body": {
+      "items": [
+        1,
+        42
+      ]
+    },
+    "headers": {},
+    "id": "create-order-unknown-product",
+    "method": "POST",
+    "path": "/orders"
+  },
+  "kind": "http",
+  "meta": {
+    "captured_at": "2026-12-02T12:38:58.447Z",
+    "command": "POST http://127.0.0.1:{port}/orders",
+    "pin_version": "0.1.0"
+  },
+  "output": {
+    "body": {
+      "error": "product 42 not found"
+    },
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "status": 422
+  },
+  "surface": "api"
+}

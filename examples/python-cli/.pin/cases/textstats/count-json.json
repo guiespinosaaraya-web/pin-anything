@@ -1,0 +1,27 @@
+{
+  "case": "count-json",
+  "format": 1,
+  "input": {
+    "args": [
+      "count",
+      "samples/poem.txt",
+      "--json"
+    ],
+    "env": {},
+    "id": "count-json"
+  },
+  "kind": "cli",
+  "meta": {
+    "captured_at": "2026-12-02T12:39:09.152Z",
+    "command": "python -m textstats count samples/poem.txt --json",
+    "pin_version": "0.1.0"
+  },
+  "output": {
+    "exit_code": 0,
+    "files": [],
+    "signal": null,
+    "stderr": "",
+    "stdout": "{\"lines\": 7, \"words\": 36, \"characters\": 182}\n"
+  },
+  "surface": "textstats"
+}

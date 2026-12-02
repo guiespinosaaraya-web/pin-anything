@@ -1,0 +1,37 @@
+{
+  "title": "pin-anything",
+  "steps": [
+    {
+      "comment": "# 1. Find the endpoints and freeze what they answer today"
+    },
+    {
+      "command": "pin discover --write",
+      "output": "added to pin.yaml: api\nnote: GET /products/:id (server.mjs): :id filled with 1; use an id that exists in your test data.\nnote: The api surface passes the port as the PORT variable: make sure the app listens on process.env.PORT.\nNext: review pin.yaml, then run `pin capture`.",
+      "exit": 0
+    },
+    {
+      "comment": "# (reviewed pin.yaml: real ids, order bodies, error cases)"
+    },
+    {
+      "command": "pin capture",
+      "output": "captured api/health (6 ms)\ncaptured api/list-products (5 ms)\ncaptured api/list-products-by-price (5 ms)\ncaptured api/list-products-bad-sort (4 ms)\ncaptured api/get-product (3 ms)\ncaptured api/get-product-missing (3 ms)\ncaptured api/create-order (10 ms)\ncaptured api/create-order-empty (6 ms)\ncaptured api/create-order-unknown-product (4 ms)\n9 captured, 0 skipped, 0 failed.",
+      "exit": 0
+    },
+    {
+      "comment": "# 2. An agent \"simplifies\" the order total"
+    },
+    {
+      "command": "git diff -U0",
+      "output": "@@ -42 +42 @@ app.post(\"/orders\", (req, send) => {\n-    total: priceWithTax(subtotal),\n+    total: lines.reduce((sum, l) => sum + priceWithTax(l.price), 0),",
+      "exit": 0
+    },
+    {
+      "comment": "# 3. Check before calling it done"
+    },
+    {
+      "command": "pin check",
+      "output": "ok       api/health\nok       api/list-products\nok       api/list-products-by-price\nok       api/list-products-bad-sort\nok       api/get-product\nok       api/get-product-missing\nchanged  api/create-order: 1 change\n  ~ body.total: 64.25 → 64.24\nok       api/create-order-empty\nok       api/create-order-unknown-product\n8 unchanged, 1 changed, 0 missing, 0 failed.\nIf a change is intended, accept it with a reason:\n  pin accept api/create-order --reason \"<why this change is intended>\"",
+      "exit": 1
+    }
+  ]
+}

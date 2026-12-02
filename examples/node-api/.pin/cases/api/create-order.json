@@ -1,0 +1,53 @@
+{
+  "case": "create-order",
+  "format": 1,
+  "input": {
+    "body": {
+      "items": [
+        1,
+        2,
+        2
+      ]
+    },
+    "headers": {},
+    "id": "create-order",
+    "method": "POST",
+    "path": "/orders"
+  },
+  "kind": "http",
+  "meta": {
+    "captured_at": "2026-12-02T12:38:58.443Z",
+    "command": "POST http://127.0.0.1:{port}/orders",
+    "pin_version": "0.1.0"
+  },
+  "output": {
+    "body": {
+      "created_at": "<timestamp>",
+      "id": "<uuid>",
+      "lines": [
+        {
+          "id": 1,
+          "name": "Notebook",
+          "price": 4.99
+        },
+        {
+          "id": 2,
+          "name": "Fountain pen",
+          "price": 24.5
+        },
+        {
+          "id": 2,
+          "name": "Fountain pen",
+          "price": 24.5
+        }
+      ],
+      "subtotal": 53.99,
+      "total": 64.25
+    },
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "status": 201
+  },
+  "surface": "api"
+}

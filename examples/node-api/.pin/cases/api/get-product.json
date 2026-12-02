@@ -1,0 +1,30 @@
+{
+  "case": "get-product",
+  "format": 1,
+  "input": {
+    "headers": {},
+    "id": "get-product",
+    "method": "GET",
+    "path": "/products/2"
+  },
+  "kind": "http",
+  "meta": {
+    "captured_at": "2026-12-02T12:38:58.437Z",
+    "command": "GET http://127.0.0.1:{port}/products/2",
+    "pin_version": "0.1.0"
+  },
+  "output": {
+    "body": {
+      "id": 2,
+      "name": "Fountain pen",
+      "price": 24.5,
+      "price_with_tax": 29.15,
+      "stock": 8
+    },
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "status": 200
+  },
+  "surface": "api"
+}

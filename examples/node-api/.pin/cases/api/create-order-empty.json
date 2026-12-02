@@ -1,0 +1,29 @@
+{
+  "case": "create-order-empty",
+  "format": 1,
+  "input": {
+    "body": {
+      "items": []
+    },
+    "headers": {},
+    "id": "create-order-empty",
+    "method": "POST",
+    "path": "/orders"
+  },
+  "kind": "http",
+  "meta": {
+    "captured_at": "2026-12-02T12:38:58.445Z",
+    "command": "POST http://127.0.0.1:{port}/orders",
+    "pin_version": "0.1.0"
+  },
+  "output": {
+    "body": {
+      "error": "items must be a non-empty list of product ids"
+    },
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "status": 400
+  },
+  "surface": "api"
+}

@@ -1,0 +1,26 @@
+{
+  "case": "get-product-missing",
+  "format": 1,
+  "input": {
+    "headers": {},
+    "id": "get-product-missing",
+    "method": "GET",
+    "path": "/products/99"
+  },
+  "kind": "http",
+  "meta": {
+    "captured_at": "2026-12-02T12:38:58.439Z",
+    "command": "GET http://127.0.0.1:{port}/products/99",
+    "pin_version": "0.1.0"
+  },
+  "output": {
+    "body": {
+      "error": "product 99 not found"
+    },
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "status": 404
+  },
+  "surface": "api"
+}

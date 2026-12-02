@@ -66,6 +66,10 @@
                 "volatile_headers": {
                   "default": true,
                   "type": "boolean"
+                },
+                "line_endings": {
+                  "default": true,
+                  "type": "boolean"
                 }
               },
               "additionalProperties": false
@@ -258,6 +262,10 @@
                   "type": "boolean"
                 },
                 "volatile_headers": {
+                  "default": true,
+                  "type": "boolean"
+                },
+                "line_endings": {
                   "default": true,
                   "type": "boolean"
                 }

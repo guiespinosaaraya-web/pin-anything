@@ -77,6 +77,7 @@ normalize:                       # top level; a surface can add its own `normali
     ports: true                  # localhost:54321 → localhost:<port>
     durations: false             # 12ms → <duration> (off: often meaningful)
     volatile_headers: true       # drop date, etag, x-request-id, server-timing…
+    line_endings: true           # CRLF → LF, so snapshots taken on one OS pass on another
   replace:
     - { pattern: "req-[a-z0-9]+", with: "<request-id>" }
   ignore:                        # paths dropped before comparing

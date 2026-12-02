@@ -1,0 +1,26 @@
+{
+  "case": "list-products-bad-sort",
+  "format": 1,
+  "input": {
+    "headers": {},
+    "id": "list-products-bad-sort",
+    "method": "GET",
+    "path": "/products?sort=color"
+  },
+  "kind": "http",
+  "meta": {
+    "captured_at": "2026-12-02T12:38:58.436Z",
+    "command": "GET http://127.0.0.1:{port}/products?sort=color",
+    "pin_version": "0.1.0"
+  },
+  "output": {
+    "body": {
+      "error": "cannot sort by 'color'"
+    },
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "status": 400
+  },
+  "surface": "api"
+}
