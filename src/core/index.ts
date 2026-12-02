@@ -9,3 +9,4 @@ export * from "./diff.js";
 export * from "./text-diff.js";
 export * from "./capture-cli.js";
 export * from "./capture.js";
+export * from "./workspace.js";
