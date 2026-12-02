@@ -93,6 +93,25 @@ else console.log(JSON.stringify({ total: 10, at: new Date().toISOString(), items
     });
   });
 
+  it("writes a Markdown report for a pull request comment", async () => {
+    await pin("capture");
+    await app(`console.log("2.0.0")`);
+    const md = path.join(dir, "report.md");
+    expect(await pin("check", "--markdown", md)).toBe(1);
+    const text = await readFile(md, "utf8");
+    expect(text).toMatch(/^### ⚠️ pin-anything: 2 changed\n/);
+    expect(text).toContain("<details open><summary><code>tool/version</code>: 1 change</summary>");
+    expect(text).toContain("```diff");
+    expect(text).toContain('npx pin-anything accept tool/report --reason "<why this change is intended>"');
+  });
+
+  it("writes a short Markdown report when nothing changed", async () => {
+    await pin("capture");
+    const md = path.join(dir, "report.md");
+    expect(await pin("check", "--markdown", md)).toBe(0);
+    expect(await readFile(md, "utf8")).toBe("### ✅ pin-anything: behavior unchanged\n\n2 unchanged · 0 changed · 0 missing · 0 failed\n");
+  });
+
   it("exits 3 when a case cannot run", async () => {
     await pin("capture");
     await app(`setInterval(() => {}, 1000)`);

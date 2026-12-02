@@ -1,0 +1,24 @@
+name: Bug report
+description: pin-anything did something wrong or confusing.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: The command you ran, what it printed, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: pin.yaml
+      description: The part that matters. Remove secrets first.
+      render: yaml
+  - type: input
+    id: version
+    attributes:
+      label: Versions
+      description: Output of `npx pin-anything --version` and `node --version`, and your OS.
+    validations:
+      required: true
