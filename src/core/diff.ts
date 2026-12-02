@@ -12,13 +12,14 @@
  * user as changed.
  */
 import type { CaseSnapshot } from "./schema.js";
+import { diffText as diffLinesOfText, formatTextDiff, type TextDiff } from "./text-diff.js";
 
 /** A step into a value: an object key, a list index, or a list item matched by id. */
 export type PathSegment = string | number | { id: string | number };
 export type Path = PathSegment[];
 
 export type Change =
-  | { kind: "changed"; path: Path; before: unknown; after: unknown }
+  | { kind: "changed"; path: Path; before: unknown; after: unknown; text?: TextDiff }
   | { kind: "added"; path: Path; after: unknown }
   | { kind: "removed"; path: Path; before: unknown };
 
@@ -149,6 +150,9 @@ function diffText(before: unknown, after: unknown, path: Path): Change[] {
       // Same data, only formatting changed: still a change, but say so plainly.
       return inner.length > 0 ? inner : [{ kind: "changed", path: [...path, "(formatting)"], before, after }];
     }
+    if (before.includes("\n") || after.includes("\n")) {
+      return [{ kind: "changed", path, before, after, text: diffLinesOfText(before, after) }];
+    }
   }
   return diffValues(before, after, path);
 }
@@ -223,6 +227,10 @@ export function formatChange(c: Change): string {
   const p = formatPath(c.path);
   switch (c.kind) {
     case "changed":
+      if (c.text) {
+        const summary = c.text.trailingNewline ? "" : ` +${c.text.added} -${c.text.removed} lines`;
+        return [`~ ${p}:${summary}`, ...formatTextDiff(c.text, "    ")].join("\n");
+      }
       return `~ ${p}: ${formatValue(c.before)} → ${formatValue(c.after)}`;
     case "added":
       return `+ ${p}: ${formatValue(c.after)}`;
@@ -234,7 +242,7 @@ export function formatChange(c: Change): string {
 export function formatCaseDiff(d: CaseDiff): string {
   if (d.changes.length === 0) return `${d.surface}/${d.case}: unchanged`;
   const n = d.changes.length;
-  return [`${d.surface}/${d.case}: ${n} change${n === 1 ? "" : "s"}`, ...d.changes.map((c) => `  ${formatChange(c)}`)].join("\n");
+  return [`${d.surface}/${d.case}: ${n} change${n === 1 ? "" : "s"}`, ...d.changes.map((c) => `  ${formatChange(c).replaceAll("\n", "\n  ")}`)].join("\n");
 }
 
 /** Machine-readable report; paths are kept as arrays and also given as text. */
