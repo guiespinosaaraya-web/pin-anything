@@ -2,6 +2,7 @@ import { ExitCode, PinError } from "./errors.js";
 import { cliSnapshot, runCliCase } from "./capture-cli.js";
 import type { Layout } from "./layout.js";
 import type { Config } from "./schema.js";
+import { normalizeSnapshot, rulesFor } from "./normalize.js";
 import { writeCase } from "./store.js";
 
 export type CaseResult =
@@ -38,7 +39,7 @@ export async function captureProject(config: Config, l: Layout, opts: CaptureOpt
       const id = { surface: surface.id, case: input.id };
       try {
         const run = await runCliCase(surface, input, { root: l.root, envVars: config.environment.vars });
-        const file = await writeCase(l, cliSnapshot(surface, input, run));
+        const file = await writeCase(l, normalizeSnapshot(cliSnapshot(surface, input, run), rulesFor(config, surface)));
         report({ ...id, status: "captured", file, durationMs: run.durationMs });
       } catch (err) {
         if (!(err instanceof PinError)) throw err;

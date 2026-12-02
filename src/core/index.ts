@@ -10,3 +10,4 @@ export * from "./text-diff.js";
 export * from "./capture-cli.js";
 export * from "./capture.js";
 export * from "./workspace.js";
+export * from "./normalize.js";

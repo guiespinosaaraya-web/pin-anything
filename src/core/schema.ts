@@ -61,6 +61,53 @@ export const HttpCaseInput = z
   })
   .strict();
 
+/**
+ * How to remove noise that changes on every run, so snapshots only fail on real changes.
+ * Set at the top of pin.yaml and/or per surface; a surface's settings add to the top-level ones.
+ */
+export const Normalize = z
+  .object({
+    /** Built-in rules; each can be turned off. */
+    builtin: z
+      .object({
+        /** ISO 8601 and HTTP dates → `<timestamp>`. */
+        timestamps: z.boolean().default(true),
+        /** UUIDs → `<uuid>`. */
+        uuids: z.boolean().default(true),
+        /** Ports on localhost / 127.0.0.1 / 0.0.0.0 / [::1] → `<port>`. */
+        ports: z.boolean().default(true),
+        /** Durations such as `12ms` or `1.5s` → `<duration>`. Off by default: often meaningful. */
+        durations: z.boolean().default(false),
+        /** Drop HTTP headers that change on every request (date, x-request-id, …). */
+        volatile_headers: z.boolean().default(true),
+      })
+      .strict()
+      .prefault({}),
+    /** Extra text replacements, applied to every string. `pattern` is a JavaScript regular expression. */
+    replace: z
+      .array(
+        z
+          .object({
+            pattern: z.string().min(1).refine((p) => {
+              try {
+                new RegExp(p, "g");
+                return true;
+              } catch {
+                return false;
+              }
+            }, "not a valid regular expression"),
+            with: z.string(),
+          })
+          .strict(),
+      )
+      .default([]),
+    /** Paths to drop before comparing, e.g. `body.meta.generated_at`, `body.items[*].updated_at`, `headers.etag`. */
+    ignore: z.array(z.string().min(1)).default([]),
+    /** Lists whose order does not matter, e.g. `body.tags`. They are sorted before comparing. */
+    unordered: z.array(z.string().min(1)).default([]),
+  })
+  .strict();
+
 export const CliSurface = z
   .object({
     id: Id,
@@ -77,6 +124,7 @@ export const CliSurface = z
     isolation: z.enum(["copy", "none"]).default("copy"),
     /** A case fails if stdout or stderr grows past this many bytes. */
     max_output_bytes: z.number().int().positive().default(5 * 1024 * 1024),
+    normalize: Normalize.optional(),
     cases: z.array(CliCaseInput).default([]),
   })
   .strict();
@@ -98,6 +146,7 @@ export const HttpSurface = z
       })
       .strict()
       .prefault({}),
+    normalize: Normalize.optional(),
     cases: z.array(HttpCaseInput).default([]),
   })
   .strict();
@@ -126,6 +175,7 @@ export const Config = z
   .object({
     version: z.literal(CONFIG_VERSION),
     environment: Environment,
+    normalize: Normalize.prefault({}),
     surfaces: z.array(Surface).default([]),
   })
   .strict()
@@ -252,3 +302,4 @@ export type HttpOutput = z.infer<typeof HttpOutput>;
 export type BlobRef = z.infer<typeof BlobRef>;
 export type AcceptEntry = z.infer<typeof AcceptEntry>;
 export type FileChange = z.infer<typeof FileChange>;
+export type Normalize = z.infer<typeof Normalize>;
