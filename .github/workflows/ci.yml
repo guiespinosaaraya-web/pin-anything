@@ -16,13 +16,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # No macOS for now: runners for it were rarely assigned on this account, and the
+        # cancelled jobs turned the badge red. Add macos-latest back when that changes.
+        os: [ubuntu-latest, windows-latest]
         node: [22, 24]
-        # macOS runners are scarce on this account: jobs waiting for one get cancelled
-        # and turn the badge red. One macOS job covers the platform; Linux covers both Node versions.
-        exclude:
-          - os: macos-latest
-            node: 24
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
