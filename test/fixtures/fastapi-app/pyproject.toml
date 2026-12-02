@@ -1,0 +1,10 @@
+[project]
+name = "inventory"
+dependencies = ["fastapi", "uvicorn"]
+
+[project.scripts]
+inventory = "inventory.cli:main"
+"inv-admin" = "inventory.admin:main"
+
+[tool.ruff]
+line-length = 100

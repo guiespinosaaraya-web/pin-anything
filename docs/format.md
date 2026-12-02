@@ -61,7 +61,7 @@ On Windows, `%` in an argument is still expanded by `cmd.exe`; avoid it in case 
 
 `pin capture` starts the app with `start` (in a throwaway copy of the project unless `isolation: none`), polls `ready.path` until it answers with any status, then sends each case's request in order to the same server, like a real client session. When everything is recorded the server's whole process tree is stopped and the copy removed.
 
-Write `{port}` in `base_url` (for example `http://127.0.0.1:{port}`) and pin-anything picks a free port and passes it to the server as `PORT`, so captures never collide with something already running. Object bodies are sent as JSON with `content-type: application/json`; string bodies are sent as they are. JSON responses are stored parsed, anything else as text. If the server exits early or never answers, the error shows the last lines it printed.
+Write `{port}` in `base_url` (and, if the server takes the port as an argument, in `start` too, e.g. `python -m uvicorn main:app --port {port}`) (for example `http://127.0.0.1:{port}`) and pin-anything picks a free port and passes it to the server as `PORT`, so captures never collide with something already running. Object bodies are sent as JSON with `content-type: application/json`; string bodies are sent as they are. JSON responses are stored parsed, anything else as text. If the server exits early or never answers, the error shows the last lines it printed.
 
 To find values that change on their own, each pass starts a fresh server, so a request that creates something returns the same result on both passes and only true noise is masked.
 

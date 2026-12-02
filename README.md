@@ -34,7 +34,7 @@ npx pin-anything accept api/list-users --reason "pagination is intentional"
 - [x] HTTP capture: start the app on a free port, wait until it answers, call each endpoint, stop and clean up
 - [x] `check` (exit 1 with a readable diff, `--json` for agents) and `accept` (reason required, logged)
 - [x] Surface discovery for Node: `bin` commands and Express-style routes (`pin discover`)
-- [ ] Surface discovery for Python (FastAPI, Flask)
+- [x] Surface discovery for Python: FastAPI and Flask routes, `[project.scripts]` commands
 - [ ] Agent skill, Claude Code hook and MCP server
 
 ## License

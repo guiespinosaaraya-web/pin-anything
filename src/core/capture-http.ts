@@ -47,14 +47,16 @@ export interface StartOptions {
 
 /** Start the surface's server and resolve once `ready.path` answers with any HTTP status. */
 export async function startServer(surface: HttpSurface, opts: StartOptions): Promise<RunningServer> {
-  const port = surface.base_url.includes("{port}") ? await freePort() : undefined;
+  const port = surface.base_url.includes("{port}") || surface.start.includes("{port}") ? await freePort() : undefined;
   const baseUrl = surface.base_url.replace("{port}", String(port)).replace(/\/$/, "");
   const ws: Workspace | undefined = surface.isolation === "copy" ? await createWorkspace(opts.root) : undefined;
   const root = ws?.dir ?? opts.root;
   const spellings = ws ? await pathSpellings(ws.dir) : [];
 
   const env = { ...process.env, ...STABLE_ENV, ...opts.envVars, ...(port === undefined ? {} : { PORT: String(port) }) };
-  const child: ChildProcess = spawn(surface.start, {
+  // `{port}` in the start command works on every shell, unlike $PORT or %PORT%.
+  const command = surface.start.replaceAll("{port}", String(port));
+  const child: ChildProcess = spawn(command, {
     cwd: path.resolve(root, surface.cwd ?? "."),
     env,
     shell: true,
