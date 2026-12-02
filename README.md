@@ -26,8 +26,9 @@ npx pin-anything accept api/list-users --reason "pagination is intentional"
 
 - [x] File formats, JSON Schemas and CLI skeleton
 - [x] Snapshot store
-- [ ] Semantic diff
-- [ ] CLI capture
+- [x] Semantic diff (JSON field by field, text and files line by line)
+- [x] CLI capture: run, stdin, env, exit code, timeouts (`pin capture` works for commands)
+- [ ] CLI capture: isolated working folder, touched files, size limits
 - [ ] Noise normalizer (dates, ids, ports) and secret redaction
 - [ ] HTTP capture
 - [ ] `check` and `accept`

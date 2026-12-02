@@ -45,6 +45,14 @@ surfaces:
 
 A **surface** is one thing frozen from the outside: a command (`kind: cli`) or a running HTTP app (`kind: http`). A **case** is one concrete input to it. Ids become file names, so they use lowercase letters, digits, `.`, `_` and `-`, and must be unique (case ids only within their surface). Unknown keys are errors, so typos never pass silently.
 
+### How a CLI case runs
+
+`run` is a shell command, so `npm run x`, `python -m tool` and `./bin/tool` all work. The case's `args` are quoted and appended, `stdin` is written to the program (stdin is closed when the case has none) and each case has a 30 s timeout unless it sets `timeout_ms`.
+
+To keep output stable across machines, every run gets `NO_COLOR=1`, `FORCE_COLOR=0`, `CLICOLOR=0`, `TERM=dumb`, `TZ=UTC`, `LANG=C.UTF-8`, `LC_ALL=C.UTF-8`, `PYTHONIOENCODING=utf-8` and `PIN_ANYTHING=1`. Environment variables are layered in this order, later wins: your shell, those defaults, `environment.vars`, then the case's `env`.
+
+On Windows, `%` in an argument is still expanded by `cmd.exe`; avoid it in case arguments.
+
 ## `.pin/`
 
 ```

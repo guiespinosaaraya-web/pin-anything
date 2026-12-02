@@ -1,5 +1,6 @@
 import path from "node:path";
 import { Command, CommanderError } from "commander";
+import { captureProject } from "../core/capture.js";
 import { loadConfig } from "../core/config.js";
 import { ExitCode, PinError } from "../core/errors.js";
 import { initProject } from "../core/init.js";
@@ -50,9 +51,21 @@ export async function run(argv: string[], io: Io = defaultIo): Promise<number> {
     .command("capture")
     .description("run every case and store its output in .pin/")
     .argument("[surface]", "only this surface")
-    .action(async () => {
-      await config();
-      notYet("capture", "M3/M5");
+    .action(async (surface: string | undefined) => {
+      const l = layout(root());
+      const results = await captureProject(await config(), l, {
+        surface,
+        onResult: (r) => {
+          const name = `${r.surface}/${r.case}`;
+          if (r.status === "captured") io.out(`captured ${name} (${r.durationMs} ms)`);
+          else if (r.status === "skipped") io.out(`skipped  ${name}: ${r.reason}`);
+          else io.err(`failed   ${name}: ${r.error}`);
+        },
+      });
+      const count = (s: string) => results.filter((r) => r.status === s).length;
+      if (results.length === 0) io.out("Nothing to capture yet: add surfaces and cases to pin.yaml.");
+      else io.out(`${count("captured")} captured, ${count("skipped")} skipped, ${count("failed")} failed.`);
+      if (count("failed") > 0) throw new PinError("some cases could not be captured", ExitCode.Internal);
     });
 
   program
