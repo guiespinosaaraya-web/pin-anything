@@ -1,0 +1,29 @@
+{
+  "case": "list-users",
+  "format": 1,
+  "input": {
+    "headers": {},
+    "id": "list-users",
+    "method": "GET",
+    "path": "/users"
+  },
+  "kind": "http",
+  "meta": {
+    "captured_at": "2026-12-01T20:00:00.000Z",
+    "command": "GET http://127.0.0.1:3000/users",
+    "pin_version": "0.0.0"
+  },
+  "output": {
+    "body": [
+      {
+        "id": 1,
+        "name": "Ada"
+      }
+    ],
+    "headers": {
+      "content-type": "application/json"
+    },
+    "status": 200
+  },
+  "surface": "api"
+}

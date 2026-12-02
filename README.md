@@ -25,7 +25,7 @@ npx pin-anything accept api/list-users --reason "pagination is intentional"
 ## Roadmap
 
 - [x] File formats, JSON Schemas and CLI skeleton
-- [ ] Snapshot store
+- [x] Snapshot store
 - [ ] Semantic diff
 - [ ] CLI capture
 - [ ] Noise normalizer (dates, ids, ports) and secret redaction
