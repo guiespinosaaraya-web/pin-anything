@@ -1,0 +1,32 @@
+name: pin-anything
+
+# Dogfooding: the repo's own action checks the examples on every pull request,
+# with the pin-anything built from the pull request itself.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  examples:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        example: [node-api, python-cli]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: npm ci && npm run build
+      - uses: ./
+        with:
+          working-directory: examples/${{ matrix.example }}
+          pin-command: node ${{ github.workspace }}/dist/cli/main.js

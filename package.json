@@ -1,6 +1,6 @@
 {
   "name": "pin-anything",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Freeze what your app does today before a coding agent touches it. Black-box snapshot tests for CLIs and HTTP APIs in any language.",
   "keywords": [
     "snapshot",

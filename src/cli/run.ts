@@ -9,7 +9,7 @@ import { ExitCode, PinError } from "../core/errors.js";
 import { initProject } from "../core/init.js";
 import { writeAgentsBlock } from "../core/agents.js";
 import { layout } from "../core/layout.js";
-import { checkReportToJson, checkSummary, countStatus, formatCheckResult } from "../core/report.js";
+import { checkReportToJson, checkSummary, countStatus, formatCheckMarkdown, formatCheckResult } from "../core/report.js";
 import { PIN_VERSION } from "../core/version.js";
 import { serveStdio } from "../mcp/server.js";
 
@@ -124,7 +124,8 @@ export async function run(argv: string[], io: Io = defaultIo): Promise<number> {
     .description("run every case again and report what changed (exit 1 on changes)")
     .argument("[surface]", "only this surface")
     .option("--json", "print a machine-readable report")
-    .action(async (surface: string | undefined, opts: { json?: boolean }) => {
+    .option("--markdown <file>", "also write the report as Markdown (for a pull request comment or CI summary)")
+    .action(async (surface: string | undefined, opts: { json?: boolean; markdown?: string }) => {
       const l = layout(root());
       const report = await checkProject(await config(), l, {
         surface,
@@ -136,6 +137,7 @@ export async function run(argv: string[], io: Io = defaultIo): Promise<number> {
             },
       });
       const count = (s: CheckResult["status"]) => countStatus(report, s);
+      if (opts.markdown) await writeFile(path.resolve(io.cwd, opts.markdown), formatCheckMarkdown(report), "utf8");
       if (opts.json) io.out(JSON.stringify(checkReportToJson(report), null, 2));
       else for (const line of checkSummary(report)) io.out(line);
       if (count("failed") > 0) throw new SilentExit(ExitCode.Internal);

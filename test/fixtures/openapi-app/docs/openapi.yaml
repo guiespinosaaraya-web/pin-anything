@@ -1,0 +1,56 @@
+openapi: 3.1.0
+info:
+  title: Shop API
+  version: "1.0"
+servers:
+  - url: https://api.example.com/v1
+paths:
+  /users:
+    get:
+      operationId: listUsers
+      parameters:
+        - name: limit
+          in: query
+          required: true
+          schema: { type: integer, example: 10 }
+        - name: cursor
+          in: query
+          schema: { type: string }
+    post:
+      operationId: createUser
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewUser" }
+  /users/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: integer }
+        example: 42
+    get:
+      operationId: getUser
+    delete:
+      operationId: deleteUser
+  /orders/{orderId}/items:
+    post:
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            example: { sku: "PEN-1", quantity: 2 }
+components:
+  schemas:
+    NewUser:
+      type: object
+      required: [name, email, role]
+      properties:
+        name: { type: string, example: Ada }
+        email: { type: string, format: email }
+        role: { type: string, enum: [admin, member] }
+        nickname: { type: string }
