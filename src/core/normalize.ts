@@ -7,7 +7,23 @@
  */
 import { createHash } from "node:crypto";
 import { formatPath, tryParseJson, type Path } from "./diff.js";
-import type { CaseSnapshot, Normalize, Surface } from "./schema.js";
+import { redactSnapshot, secretVars, type RedactOptions } from "./redact.js";
+import type { CaseSnapshot, Normalize, Surface, Volatile } from "./schema.js";
+
+export const VOLATILE = "<volatile>";
+
+/** Escape text for use inside a regular expression. */
+export const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Add what capture learned about a case's volatile values to its rules. */
+export function withVolatile(rules: Rules, v: Volatile | undefined): Rules {
+  if (!v) return rules;
+  return {
+    ...rules,
+    mask: [...rules.mask, ...v.mask.map((p) => new RegExp(`^${escapeRegExp(p)}$`))],
+    replace: [...rules.replace, ...v.replace.map((r) => ({ pattern: new RegExp(r.pattern, "gm"), with: r.with }))],
+  };
+}
 
 /** Rules after merging pin.yaml's top-level and per-surface settings. */
 export interface Rules {
@@ -19,6 +35,10 @@ export interface Rules {
   replace: { pattern: RegExp; with: string }[];
   ignore: RegExp[];
   unordered: RegExp[];
+  /** Paths whose value becomes `<volatile>` (learned at capture time). */
+  mask: RegExp[];
+  /** Applied last, always: secrets never reach disk. */
+  redact: RedactOptions;
 }
 
 /** Headers that differ on every request and say nothing about behavior. */
@@ -89,11 +109,16 @@ export function resolveRules(top: Normalize, surface?: Normalize): Rules {
     replace: all("replace").map((r) => ({ pattern: new RegExp(r.pattern, "g"), with: r.with })),
     ignore: all("ignore").map(compilePathPattern),
     unordered: all("unordered").map(compilePathPattern),
+    mask: [],
+    redact: { emails: surface?.redact?.emails ?? top.redact?.emails ?? true },
   };
 }
 
-export function rulesFor(config: { normalize: Normalize }, surface: Surface): Rules {
-  return resolveRules(config.normalize, surface.normalize);
+export function rulesFor(config: { normalize: Normalize; environment: { vars: Record<string, string> } }, surface: Surface): Rules {
+  const rules = resolveRules(config.normalize, surface.normalize);
+  const caseEnvs = surface.kind === "cli" ? surface.cases.map((c) => c.env) : [];
+  rules.redact.knownSecrets = secretVars(config.environment.vars, ...caseEnvs);
+  return rules;
 }
 
 /** Apply the text rules (built-ins, then custom replacements) to one string. */
@@ -136,6 +161,7 @@ function canonical(v: unknown): string {
 
 /** Normalize a JSON-like value: strings get text rules, ignored paths are dropped, unordered lists sorted. */
 export function normalizeValue(value: unknown, rules: Rules, path: Path = []): unknown {
+  if (matches(rules.mask, path)) return VOLATILE;
   if (typeof value === "string") return normalizeString(value, rules);
   if (Array.isArray(value)) {
     const items = value.map((item, i) => {
@@ -162,7 +188,7 @@ export function normalizeValue(value: unknown, rules: Rules, path: Path = []): u
 function pathRulesUnder(rules: Rules, prefix: Path): boolean {
   const p = formatPath(prefix);
   const probe = (re: RegExp) => re.source.slice(1).startsWith(p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  return rules.ignore.some(probe) || rules.unordered.some(probe);
+  return rules.ignore.some(probe) || rules.unordered.some(probe) || rules.mask.some(probe);
 }
 
 /**
@@ -200,7 +226,7 @@ function withContent<F extends { content?: unknown; sha256?: string; bytes?: num
  * Normalize the output of a snapshot. Blob references must be resolved first.
  * Inputs and metadata are left as they are.
  */
-export function normalizeSnapshot<T extends CaseSnapshot>(snapshot: T, rules: Rules): T {
+function normalizeOutput<T extends CaseSnapshot>(snapshot: T, rules: Rules): T {
   if (snapshot.kind === "cli") {
     const o = snapshot.output;
     return {
@@ -222,4 +248,12 @@ export function normalizeSnapshot<T extends CaseSnapshot>(snapshot: T, rules: Ru
   const o = snapshot.output;
   const body = typeof o.body === "string" ? normalizeText(o.body, rules, ["body"]) : normalizeValue(o.body, rules, ["body"]);
   return { ...snapshot, output: { ...o, headers: normalizeHeaders(o.headers, rules), body } };
+}
+
+/**
+ * Normalize a snapshot's output (blob references must be resolved first), then
+ * redact secrets from the whole snapshot, inputs included.
+ */
+export function normalizeSnapshot<T extends CaseSnapshot>(snapshot: T, rules: Rules): T {
+  return redactSnapshot(normalizeOutput(snapshot, rules), rules.redact);
 }

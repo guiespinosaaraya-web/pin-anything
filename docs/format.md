@@ -57,6 +57,37 @@ A case fails, rather than being stored, if it runs past its timeout or writes mo
 
 On Windows, `%` in an argument is still expanded by `cmd.exe`; avoid it in case arguments.
 
+## Noise and secrets
+
+Snapshots only help if they fail on real changes, so every output is normalized before it is stored and before it is compared.
+
+```yaml
+normalize:                       # top level; a surface can add its own `normalize:` too
+  builtin:
+    timestamps: true             # ISO 8601 and HTTP dates → <timestamp>
+    uuids: true                  # → <uuid>
+    ports: true                  # localhost:54321 → localhost:<port>
+    durations: false             # 12ms → <duration> (off: often meaningful)
+    volatile_headers: true       # drop date, etag, x-request-id, server-timing…
+  replace:
+    - { pattern: "req-[a-z0-9]+", with: "<request-id>" }
+  ignore:                        # paths dropped before comparing
+    - body.meta.generated_at
+    - body.items[*].updated_at   # [*] = any list item, * = any key, ** = any depth
+    - headers.x-cache
+    - files.logs/debug.log
+  unordered:                     # lists whose order does not matter
+    - body.tags
+  redact:
+    emails: true                 # ada@example.com → <email>
+```
+
+Paths use the same notation as the diff: `body.users[id=3].name`, `stdout(json).total` for JSON printed on stdout.
+
+**Volatile values.** `pin capture` runs each case twice (`--runs n` to change it, `--runs 1` to skip). A JSON value that differs between the runs is masked by its path; a line of text that differs is masked word by word. The masks are saved in the case file under `volatile` and applied to every later run. Differences that cannot be masked safely, such as a different exit code or extra lines, are printed as warnings.
+
+**Secrets** are redacted from inputs and outputs before anything is written, and this cannot be turned off: known token formats (GitHub, AWS, Slack, Stripe, Anthropic, OpenAI, Google, JWT, private keys, `Bearer …`, passwords inside URLs), values under secret-looking names (`password`, `api_key`, `Authorization`, `Cookie`, `client_secret`…) in JSON, headers, environment variables and `KEY=value` lines, and the actual values of secret-looking variables from `pin.yaml` wherever they appear.
+
 ## `.pin/`
 
 ```

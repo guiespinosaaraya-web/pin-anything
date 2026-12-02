@@ -98,6 +98,16 @@
             "type": "string",
             "minLength": 1
           }
+        },
+        "redact": {
+          "type": "object",
+          "properties": {
+            "emails": {
+              "default": true,
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false
@@ -210,6 +220,16 @@
                       "type": "string",
                       "minLength": 1
                     }
+                  },
+                  "redact": {
+                    "type": "object",
+                    "properties": {
+                      "emails": {
+                        "default": true,
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false
                   }
                 },
                 "additionalProperties": false
@@ -381,6 +401,16 @@
                       "type": "string",
                       "minLength": 1
                     }
+                  },
+                  "redact": {
+                    "type": "object",
+                    "properties": {
+                      "emails": {
+                        "default": true,
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false
                   }
                 },
                 "additionalProperties": false

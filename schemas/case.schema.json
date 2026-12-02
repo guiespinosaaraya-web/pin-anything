@@ -44,6 +44,41 @@
           ],
           "additionalProperties": false
         },
+        "volatile": {
+          "type": "object",
+          "properties": {
+            "mask": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "replace": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "pattern": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "with": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "pattern",
+                  "with"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        },
         "kind": {
           "type": "string",
           "const": "cli"
@@ -300,6 +335,41 @@
             "captured_at",
             "command"
           ],
+          "additionalProperties": false
+        },
+        "volatile": {
+          "type": "object",
+          "properties": {
+            "mask": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "replace": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "pattern": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "with": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "pattern",
+                  "with"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
           "additionalProperties": false
         },
         "kind": {

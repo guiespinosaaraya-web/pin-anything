@@ -105,6 +105,14 @@ export const Normalize = z
     ignore: z.array(z.string().min(1)).default([]),
     /** Lists whose order does not matter, e.g. `body.tags`. They are sorted before comparing. */
     unordered: z.array(z.string().min(1)).default([]),
+    /** Secrets are always redacted; this only controls the optional extras. */
+    redact: z
+      .object({
+        /** Replace email addresses with `<email>`. */
+        emails: z.boolean().default(true),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 
@@ -255,11 +263,22 @@ export const SnapshotMeta = z
   })
   .strict();
 
+/** Values found to change between identical runs at capture time; masked on every later run too. */
+export const Volatile = z
+  .object({
+    /** Paths whose value is replaced by `<volatile>`, e.g. `body.token`, `stdout(json).run_id`. */
+    mask: z.array(z.string().min(1)).default([]),
+    /** Whole-line replacements for text output (regular expressions, multiline). */
+    replace: z.array(z.object({ pattern: z.string().min(1), with: z.string() }).strict()).default([]),
+  })
+  .strict();
+
 const snapshotBase = {
   format: z.literal(SNAPSHOT_FORMAT),
   surface: Id,
   case: Id,
   meta: SnapshotMeta,
+  volatile: Volatile.optional(),
 };
 
 export const CliCaseSnapshot = z
@@ -303,3 +322,4 @@ export type BlobRef = z.infer<typeof BlobRef>;
 export type AcceptEntry = z.infer<typeof AcceptEntry>;
 export type FileChange = z.infer<typeof FileChange>;
 export type Normalize = z.infer<typeof Normalize>;
+export type Volatile = z.infer<typeof Volatile>;
