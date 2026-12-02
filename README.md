@@ -9,8 +9,8 @@ pin-anything runs your app from the outside (its commands and HTTP endpoints), s
 ## How it works
 
 ```bash
-npx pin-anything init      # writes pin.yaml and .pin/
-# describe your commands and endpoints in pin.yaml
+npx pin-anything discover --write   # proposes commands and endpoints in pin.yaml
+# review pin.yaml
 npx pin-anything capture   # runs every case, stores the outputs in .pin/
 # ...let the agent refactor...
 npx pin-anything check     # exit 1 and a readable diff if behavior changed
@@ -33,7 +33,8 @@ npx pin-anything accept api/list-users --reason "pagination is intentional"
 - [x] Noise normalizer (dates, UUIDs, ports, custom rules), volatile value detection and secret redaction
 - [x] HTTP capture: start the app on a free port, wait until it answers, call each endpoint, stop and clean up
 - [x] `check` (exit 1 with a readable diff, `--json` for agents) and `accept` (reason required, logged)
-- [ ] Surface discovery (package.json, Express, FastAPI…)
+- [x] Surface discovery for Node: `bin` commands and Express-style routes (`pin discover`)
+- [ ] Surface discovery for Python (FastAPI, Flask)
 - [ ] Agent skill, Claude Code hook and MCP server
 
 ## License

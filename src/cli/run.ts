@@ -1,9 +1,11 @@
+import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Command, CommanderError } from "commander";
 import { captureProject } from "../core/capture.js";
 import { acceptCases, checkProject, resolveAcceptTargets, type CheckResult } from "../core/check.js";
 import { caseDiffToJson, formatCaseDiff } from "../core/diff.js";
-import { loadConfig } from "../core/config.js";
+import { loadConfig, parseConfig } from "../core/config.js";
+import { discoverProject, inventoryToYaml, mergeIntoConfig } from "../core/discover.js";
 import { ExitCode, PinError } from "../core/errors.js";
 import { initProject } from "../core/init.js";
 import { layout } from "../core/layout.js";
@@ -50,6 +52,35 @@ export async function run(argv: string[], io: Io = defaultIo): Promise<number> {
       for (const f of res.created) io.out(`created ${path.relative(io.cwd, f) || f}`);
       for (const f of res.skipped) io.out(`kept    ${path.relative(io.cwd, f) || f} (already exists, use --force to overwrite)`);
       io.out("Next: describe your commands or endpoints in pin.yaml, then run `pin capture`.");
+    });
+
+  program
+    .command("discover")
+    .description("look at the repository and propose surfaces and cases for pin.yaml")
+    .option("-w, --write", "add the proposals to pin.yaml (creating it if needed), keeping what is there")
+    .option("--json", "print the proposals as JSON")
+    .action(async (opts: { write?: boolean; json?: boolean }) => {
+      const l = layout(root());
+      const inv = await discoverProject(l.root);
+      if (opts.json) {
+        io.out(JSON.stringify(inv, null, 2));
+        return;
+      }
+      if (!opts.write) {
+        io.out(inventoryToYaml(inv).trimEnd());
+        io.out("");
+        io.out("Review these, then run `pin discover --write` to add them to pin.yaml.");
+        return;
+      }
+      await initProject(l.root);
+      const before = await readFile(l.config, "utf8");
+      const { text, added } = mergeIntoConfig(before, inv.surfaces);
+      // Validate before writing, so --write can never leave a broken pin.yaml behind.
+      parseConfig(text, l.config);
+      await writeFile(l.config, text, "utf8");
+      io.out(added.length > 0 ? `added to pin.yaml: ${added.join(", ")}` : "pin.yaml already has every proposed surface.");
+      for (const n of inv.notes) io.out(`note: ${n}`);
+      if (added.length > 0) io.out("Next: review pin.yaml, then run `pin capture`.");
     });
 
   program

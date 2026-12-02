@@ -1,0 +1,7 @@
+{
+  "name": "@acme/shop",
+  "version": "1.0.0",
+  "bin": { "shop-admin": "./bin/admin.js" },
+  "scripts": { "start": "node src/server.js", "test": "node --test" },
+  "dependencies": { "express": "^5.1.0" }
+}
