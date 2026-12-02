@@ -16,3 +16,5 @@ export * from "./volatile.js";
 export * from "./capture-http.js";
 export * from "./check.js";
 export * from "./discover.js";
+export * from "./report.js";
+export * from "./agents.js";
