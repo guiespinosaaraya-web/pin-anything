@@ -35,7 +35,8 @@ npx pin-anything accept api/list-users --reason "pagination is intentional"
 - [x] `check` (exit 1 with a readable diff, `--json` for agents) and `accept` (reason required, logged)
 - [x] Surface discovery for Node: `bin` commands and Express-style routes (`pin discover`)
 - [x] Surface discovery for Python: FastAPI and Flask routes, `[project.scripts]` commands
-- [ ] Agent skill, Claude Code hook and MCP server
+- [x] Agent skill (`skills/pin-anything/SKILL.md`): when to freeze, how to pick cases, how to read a diff, never accept to go green
+- [ ] Claude Code plugin with a hook, MCP server, setup for Codex, Cursor and OpenCode
 
 ## License
 

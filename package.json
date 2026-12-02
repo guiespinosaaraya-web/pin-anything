@@ -31,7 +31,8 @@
   },
   "files": [
     "dist",
-    "schemas"
+    "schemas",
+    "skills"
   ],
   "engines": {
     "node": ">=22.12"
