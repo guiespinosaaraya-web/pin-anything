@@ -70,6 +70,13 @@ export const CliSurface = z
     run: z.string().min(1),
     /** Working directory, relative to pin.yaml. Defaults to the project root. */
     cwd: z.string().optional(),
+    /**
+     * `copy` (default): each case runs in a fresh copy of the project, so files it
+     * writes are recorded and never touch your checkout. `none`: run in place.
+     */
+    isolation: z.enum(["copy", "none"]).default("copy"),
+    /** A case fails if stdout or stderr grows past this many bytes. */
+    max_output_bytes: z.number().int().positive().default(5 * 1024 * 1024),
     cases: z.array(CliCaseInput).default([]),
   })
   .strict();
@@ -162,7 +169,11 @@ export const FileChange = z
   .object({
     path: z.string().min(1),
     change: z.enum(["created", "modified", "deleted"]),
+    /** Text content, when the file is UTF-8 text and not too large. */
     content: TextOrBlob.optional(),
+    /** Hash and size of the new content, so binary or large files are still compared. */
+    sha256: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+    bytes: z.number().int().nonnegative().optional(),
   })
   .strict();
 
@@ -240,3 +251,4 @@ export type CliOutput = z.infer<typeof CliOutput>;
 export type HttpOutput = z.infer<typeof HttpOutput>;
 export type BlobRef = z.infer<typeof BlobRef>;
 export type AcceptEntry = z.infer<typeof AcceptEntry>;
+export type FileChange = z.infer<typeof FileChange>;

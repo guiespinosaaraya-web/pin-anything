@@ -51,6 +51,10 @@ A **surface** is one thing frozen from the outside: a command (`kind: cli`) or a
 
 To keep output stable across machines, every run gets `NO_COLOR=1`, `FORCE_COLOR=0`, `CLICOLOR=0`, `TERM=dumb`, `TZ=UTC`, `LANG=C.UTF-8`, `LC_ALL=C.UTF-8`, `PYTHONIOENCODING=utf-8` and `PIN_ANYTHING=1`. Environment variables are layered in this order, later wins: your shell, those defaults, `environment.vars`, then the case's `env`.
 
+By default (`isolation: copy`) every case runs in a fresh throwaway copy of the project. `.git` and `.pin` are not copied; `node_modules`, `.venv`, `venv`, `vendor`, `target` and `.gradle` are linked rather than copied, so they stay cheap and changes inside them are not tracked. Files the command creates, modifies or deletes are recorded in `output.files` with their hash and size, and with their text when they are UTF-8 and at most 256 KiB. The copy's path is replaced by `<project>` in stdout, stderr and file contents, so output does not change from run to run. Set `isolation: none` to run in place instead (nothing is recorded under `files`).
+
+A case fails, rather than being stored, if it runs past its timeout or writes more than `max_output_bytes` (5 MiB by default) to stdout or stderr.
+
 On Windows, `%` in an argument is still expanded by `cmd.exe`; avoid it in case arguments.
 
 ## `.pin/`

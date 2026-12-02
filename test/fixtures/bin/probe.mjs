@@ -25,6 +25,22 @@ switch (mode) {
   case "cwd":
     console.log(process.cwd().split(/[\\/]/).pop());
     break;
+  case "pwd":
+    console.log(process.cwd());
+    break;
+  case "write": {
+    const fs = await import("node:fs");
+    fs.mkdirSync("out", { recursive: true });
+    fs.writeFileSync("out/new.txt", "fresh\n");
+    fs.appendFileSync("existing.txt", "more\n");
+    fs.rmSync("gone.txt");
+    fs.writeFileSync("image.bin", Buffer.from([0, 255, 1, 2]));
+    if (fs.existsSync("node_modules")) fs.writeFileSync("node_modules/cache.txt", "x");
+    break;
+  }
+  case "flood":
+    process.stdout.write("x".repeat(Number(rest[0] ?? 1000)));
+    break;
   default:
     console.log("probe ok");
 }
