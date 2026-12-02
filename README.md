@@ -2,54 +2,85 @@
 
 **Freeze what your app does today, before a coding agent touches it.**
 
-pin-anything runs your app from the outside (its commands and HTTP endpoints), stores what comes out as readable snapshots, and tells you when a change alters something that was not supposed to change. It works with any language you can run, because it never looks inside.
+[![CI](https://github.com/guiespinosaaraya-web/pin-anything/actions/workflows/ci.yml/badge.svg)](https://github.com/guiespinosaaraya-web/pin-anything/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/pin-anything)](https://www.npmjs.com/package/pin-anything)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-> **Status: early development.** `discover`, `capture`, `check` and `accept` work for commands and HTTP APIs, and coding agents can use them through a Claude Code plugin, an MCP server and `AGENTS.md`. The first npm release is next. Star the repo to follow along.
+Agents refactor fast and say "done" with confidence. pin-anything checks that claim. It runs your app from the outside (its commands and HTTP endpoints), stores what comes out as readable snapshots, and fails when a change alters behavior that was not supposed to change. It works with any language you can run, because it never looks inside.
 
-## How it works
+![pin-anything finds the cent an innocent-looking refactor lost](docs/demo/demo.gif)
+
+The demo runs the real commands on [examples/node-api](examples/node-api). The refactor looks harmless and every endpoint still answers, yet one order total is now a cent off. `pin check` finds it.
+
+## Quick start
 
 ```bash
-npx pin-anything discover --write   # proposes commands and endpoints in pin.yaml
-# review pin.yaml
-npx pin-anything capture   # runs every case, stores the outputs in .pin/
-# ...let the agent refactor...
-npx pin-anything check     # exit 1 and a readable diff if behavior changed
+npx pin-anything discover --write   # find commands and endpoints, write pin.yaml
+# review pin.yaml: real ids, real request bodies, error cases
+npx pin-anything capture            # run every case, store what it answers in .pin/
+# ...refactor, upgrade, migrate, or let the agent do it...
+npx pin-anything check              # exit 1 and a readable diff if behavior changed
 npx pin-anything accept api/list-users --reason "pagination is intentional"
 ```
 
-- **Black box.** Commands and HTTP endpoints, any language.
-- **Readable snapshots.** One JSON file per case, made to be reviewed in a git diff. See [docs/format.md](docs/format.md).
-- **Safe by default.** A test environment is mandatory in `pin.yaml`, production-like names are refused, and every command runs in a throwaway copy of your project, so it never writes to your checkout.
-- **No flaky snapshots.** Timestamps, UUIDs and ports are normalized, and each case runs twice at capture time so values that change on their own are found and masked automatically.
-- **No secrets in git.** Tokens, keys, passwords, cookies and emails are redacted before anything is written to disk.
-- **Honest accepts.** Every accepted change needs a reason and is logged, so an agent cannot quietly "make it green".
+Commit `pin.yaml` and `.pin/`. The snapshots are plain JSON, one file per case, so changes to them show up in code review.
 
 ## Use it from your coding agent
 
-**Claude Code:** the plugin bundles the skill, an MCP server and a hook that runs `pin check` before Claude says it is done.
+**Claude Code:** one line installs the plugin. It bundles the skill, an MCP server and a hook that runs `pin check` before Claude says it is done.
 
 ```
 /plugin install pin-anything --marketplace guiespinosaaraya-web/pin-anything
 ```
 
-**Codex, Cursor, OpenCode and others:** add the MCP server (`npx --yes pin-anything mcp`), and add the rules to `AGENTS.md` with `npx pin-anything init --agents`.
+**Codex, Cursor, OpenCode and others:** add the MCP server, and add the rules to `AGENTS.md`:
+
+```bash
+npx pin-anything init --agents      # writes the rules to AGENTS.md
+# MCP server command for your agent's config: npx --yes pin-anything mcp
+```
 
 The MCP server gives the agent three tools: `pin_check`, `pin_diff` and `pin_accept`. The setup for each agent is in [docs/agents.md](docs/agents.md).
 
+## Why it is different
+
+- **Black box, any language.** It tests what users and other programs see: exit codes, output, files written, status codes, headers and JSON bodies. It does not care whether the code inside is Node, Python, Go or Rust, or whether you just rewrote it in another one.
+- **No flaky snapshots.** Timestamps, UUIDs, ports and Windows line endings are normalized. Each case also runs twice at capture time, so values that change on their own are found and masked automatically.
+- **Readable diffs.** JSON is compared field by field (`~ body.users[id=3].name: "Ada" → "Ada L."`), text line by line, and list items are matched by `id`.
+- **Honest accepts.** Every accepted change needs a reason, which is logged in `.pin/history.jsonl`. An agent cannot quietly "make it green".
+- **Safe by default.** A test environment is mandatory, production-like names are refused, and every command runs in a throwaway copy of your project, so it never writes to your checkout.
+- **No secrets in git.** Tokens, keys, passwords, cookies and emails are redacted before anything is written to disk.
+
+## Examples
+
+| Example | What it shows |
+| --- | --- |
+| [examples/node-api](examples/node-api) | An HTTP API: discovery of routes, volatile ids and dates, a one-cent rounding regression. |
+| [examples/python-cli](examples/python-cli) | A Python CLI: files and stdin, unicode, error exit codes, a "simpler" regex that breaks `don't`. |
+
+CI checks both examples on Linux, macOS and Windows against snapshots taken on Linux.
+
+## How it works
+
+1. **Describe** your surfaces in `pin.yaml`: commands to run with arguments, stdin and env, or an HTTP app to start and the requests to send. `pin discover` proposes them for Node (`bin`, Express-style routes) and Python (FastAPI, Flask, `[project.scripts]`).
+2. **Capture** runs every case, normalizes the noise, redacts secrets and writes one JSON file per case to `.pin/cases/`.
+3. **Check** runs every case again and compares. Exit codes: `0` unchanged, `1` changed or not captured, `2` bad usage or invalid `pin.yaml`, `3` a case could not run. `--json` gives a machine-readable report.
+4. **Accept** stores the new output of an intended change, exactly as `check` showed it, with a reason.
+
+The file formats are described in [docs/format.md](docs/format.md), and `pin.yaml` has a [JSON Schema](schemas/pin.schema.json) for editor completion.
+
 ## Roadmap
 
-- [x] File formats, JSON Schemas and CLI skeleton
-- [x] Snapshot store
-- [x] Semantic diff (JSON field by field, text and files line by line)
-- [x] CLI capture: run, stdin, env, exit code, timeouts, isolated working copy, touched files, output limits (`pin capture` works for commands)
-- [x] Noise normalizer (dates, UUIDs, ports, custom rules), volatile value detection and secret redaction
-- [x] HTTP capture: start the app on a free port, wait until it answers, call each endpoint, stop and clean up
-- [x] `check` (exit 1 with a readable diff, `--json` for agents) and `accept` (reason required, logged)
-- [x] Surface discovery for Node: `bin` commands and Express-style routes (`pin discover`)
-- [x] Surface discovery for Python: FastAPI and Flask routes, `[project.scripts]` commands
-- [x] Agent skill (`skills/pin-anything/SKILL.md`): when to freeze, how to pick cases, how to read a diff, never accept to go green
-- [x] Claude Code plugin with a Stop hook, MCP server (`pin mcp`), `AGENTS.md` setup for Codex, Cursor and OpenCode
-- [ ] Example projects, demo, first npm release
+- [x] Snapshot store, semantic diff, normalizer, volatile detection, secret redaction
+- [x] CLI and HTTP capture, `check` and `accept`
+- [x] Discovery for Node and Python
+- [x] Agent skill, Claude Code plugin with a Stop hook, MCP server, `AGENTS.md` setup
+- [x] Example projects and demo
+- [ ] First npm release
+- [ ] More discovery: Go, Rust, Ruby, OpenAPI files
+- [ ] Recording real traffic as cases
+
+Ideas and bug reports are welcome in [issues](https://github.com/guiespinosaaraya-web/pin-anything/issues).
 
 ## License
 
