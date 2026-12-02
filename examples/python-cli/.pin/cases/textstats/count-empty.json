@@ -1,0 +1,27 @@
+{
+  "case": "count-empty",
+  "format": 1,
+  "input": {
+    "args": [
+      "count",
+      "-"
+    ],
+    "env": {},
+    "id": "count-empty",
+    "stdin": ""
+  },
+  "kind": "cli",
+  "meta": {
+    "captured_at": "2026-12-02T12:39:09.662Z",
+    "command": "python -m textstats count -",
+    "pin_version": "0.1.0"
+  },
+  "output": {
+    "exit_code": 0,
+    "files": [],
+    "signal": null,
+    "stderr": "",
+    "stdout": "0 lines, 0 words, 0 characters\n"
+  },
+  "surface": "textstats"
+}

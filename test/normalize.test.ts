@@ -60,6 +60,13 @@ describe("built-in text rules", () => {
   });
 });
 
+describe("line endings", () => {
+  it("turns CRLF into LF by default, so Windows output matches", () => {
+    expect(normalizeString("a\r\nb\r\n", rules())).toBe("a\nb\n");
+    expect(normalizeString("a\r\nb", rules({ builtin: { line_endings: false } }))).toBe("a\r\nb");
+  });
+});
+
 describe("path patterns", () => {
   it.each([
     ["body.meta.generated_at", "body.meta.generated_at", true],

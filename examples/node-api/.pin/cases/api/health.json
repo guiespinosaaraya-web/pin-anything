@@ -1,0 +1,26 @@
+{
+  "case": "health",
+  "format": 1,
+  "input": {
+    "headers": {},
+    "id": "health",
+    "method": "GET",
+    "path": "/health"
+  },
+  "kind": "http",
+  "meta": {
+    "captured_at": "2026-12-02T12:38:58.430Z",
+    "command": "GET http://127.0.0.1:{port}/health",
+    "pin_version": "0.1.0"
+  },
+  "output": {
+    "body": {
+      "status": "ok"
+    },
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "status": 200
+  },
+  "surface": "api"
+}

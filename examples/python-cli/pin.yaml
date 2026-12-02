@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=../../schemas/pin.schema.json
+# Made with `pin discover --write`, then reviewed: real files, standard input,
+# unicode, empty input and the error paths.
+version: 1
+
+environment:
+  name: test
+  vars:
+    PYTHONDONTWRITEBYTECODE: "1"
+
+surfaces:
+  - id: textstats
+    kind: cli
+    description: textstats command
+    run: python -m textstats
+    cases:
+      - id: count
+        args: [count, samples/poem.txt]
+      - id: count-json
+        args: [count, samples/poem.txt, --json]
+      - id: top
+        args: [top, samples/poem.txt]
+      - id: top-two
+        args: [top, samples/poem.txt, -n, "2"]
+      - id: top-json-from-stdin
+        args: [top, "-", --json]
+        stdin: "the cat and the hat and the bat\n"
+      - id: top-unicode
+        args: [top, "-"]
+        stdin: "Ñandú ñandú café CAFÉ café don't Don't\n"
+      - id: count-empty
+        args: [count, "-"]
+        stdin: ""
+      - id: missing-file
+        args: [count, nope.txt]
+      - id: top-zero
+        args: [top, samples/poem.txt, -n, "0"]

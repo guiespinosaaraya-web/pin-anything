@@ -80,6 +80,8 @@ export const Normalize = z
         durations: z.boolean().default(false),
         /** Drop HTTP headers that change on every request (date, x-request-id, …). */
         volatile_headers: z.boolean().default(true),
+        /** Windows line endings (CRLF) → LF, so a snapshot taken on one OS passes on another. */
+        line_endings: z.boolean().default(true),
       })
       .strict()
       .prefault({}),

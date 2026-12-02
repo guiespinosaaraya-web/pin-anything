@@ -1,0 +1,28 @@
+{
+  "case": "top-json-from-stdin",
+  "format": 1,
+  "input": {
+    "args": [
+      "top",
+      "-",
+      "--json"
+    ],
+    "env": {},
+    "id": "top-json-from-stdin",
+    "stdin": "the cat and the hat and the bat\n"
+  },
+  "kind": "cli",
+  "meta": {
+    "captured_at": "2026-12-02T12:39:09.444Z",
+    "command": "python -m textstats top - --json",
+    "pin_version": "0.1.0"
+  },
+  "output": {
+    "exit_code": 0,
+    "files": [],
+    "signal": null,
+    "stderr": "",
+    "stdout": "[{\"word\": \"the\", \"count\": 3}, {\"word\": \"and\", \"count\": 2}, {\"word\": \"bat\", \"count\": 1}, {\"word\": \"cat\", \"count\": 1}, {\"word\": \"hat\", \"count\": 1}]\n"
+  },
+  "surface": "textstats"
+}

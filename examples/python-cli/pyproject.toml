@@ -1,0 +1,12 @@
+[project]
+name = "textstats"
+version = "1.0.0"
+description = "Count lines and words, and find the most common words. Used to show pin-anything."
+requires-python = ">=3.9"
+
+[project.scripts]
+textstats = "textstats.cli:main"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"

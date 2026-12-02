@@ -32,6 +32,7 @@ export interface Rules {
   ports: boolean;
   durations: boolean;
   volatileHeaders: boolean;
+  lineEndings: boolean;
   replace: { pattern: RegExp; with: string }[];
   ignore: RegExp[];
   unordered: RegExp[];
@@ -109,6 +110,7 @@ export function resolveRules(top: Normalize, surface?: Normalize): Rules {
     ports: b.ports,
     durations: b.durations,
     volatileHeaders: b.volatile_headers,
+    lineEndings: b.line_endings,
     replace: all("replace").map((r) => ({ pattern: new RegExp(r.pattern, "g"), with: r.with })),
     ignore: all("ignore").map(compilePathPattern),
     unordered: all("unordered").map(compilePathPattern),
@@ -126,7 +128,7 @@ export function rulesFor(config: { normalize: Normalize; environment: { vars: Re
 
 /** Apply the text rules (built-ins, then custom replacements) to one string. */
 export function normalizeString(text: string, rules: Rules): string {
-  let out = text;
+  let out = rules.lineEndings ? text.replace(/\r\n/g, "\n") : text;
   if (rules.timestamps) for (const re of BUILTIN.timestamps) out = out.replace(re, "<timestamp>");
   if (rules.uuids) for (const re of BUILTIN.uuids) out = out.replace(re, "<uuid>");
   if (rules.ports) for (const re of BUILTIN.ports) out = out.replace(re, "$1:<port>");

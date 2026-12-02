@@ -23,10 +23,18 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: Check the examples (snapshots taken on Linux must pass on every OS)
+        shell: bash
+        run: |
+          node dist/cli/main.js -C examples/node-api check
+          node dist/cli/main.js -C examples/python-cli check
       - name: Smoke test the packaged CLI
         shell: bash
         run: |

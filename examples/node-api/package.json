@@ -1,0 +1,10 @@
+{
+  "name": "shop-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A small shop API used to show pin-anything. No dependencies.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs"
+  }
+}

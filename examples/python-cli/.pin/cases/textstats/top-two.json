@@ -1,0 +1,28 @@
+{
+  "case": "top-two",
+  "format": 1,
+  "input": {
+    "args": [
+      "top",
+      "samples/poem.txt",
+      "-n",
+      "2"
+    ],
+    "env": {},
+    "id": "top-two"
+  },
+  "kind": "cli",
+  "meta": {
+    "captured_at": "2026-12-02T12:39:09.351Z",
+    "command": "python -m textstats top samples/poem.txt -n 2",
+    "pin_version": "0.1.0"
+  },
+  "output": {
+    "exit_code": 0,
+    "files": [],
+    "signal": null,
+    "stderr": "",
+    "stdout": "the    10\ncount  3\n"
+  },
+  "surface": "textstats"
+}

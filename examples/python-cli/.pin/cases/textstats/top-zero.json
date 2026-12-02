@@ -1,0 +1,28 @@
+{
+  "case": "top-zero",
+  "format": 1,
+  "input": {
+    "args": [
+      "top",
+      "samples/poem.txt",
+      "-n",
+      "0"
+    ],
+    "env": {},
+    "id": "top-zero"
+  },
+  "kind": "cli",
+  "meta": {
+    "captured_at": "2026-12-02T12:39:09.887Z",
+    "command": "python -m textstats top samples/poem.txt -n 0",
+    "pin_version": "0.1.0"
+  },
+  "output": {
+    "exit_code": 2,
+    "files": [],
+    "signal": null,
+    "stderr": "textstats: -n must be at least 1\n",
+    "stdout": ""
+  },
+  "surface": "textstats"
+}

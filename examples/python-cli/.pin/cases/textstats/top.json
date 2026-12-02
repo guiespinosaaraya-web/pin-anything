@@ -1,0 +1,26 @@
+{
+  "case": "top",
+  "format": 1,
+  "input": {
+    "args": [
+      "top",
+      "samples/poem.txt"
+    ],
+    "env": {},
+    "id": "top"
+  },
+  "kind": "cli",
+  "meta": {
+    "captured_at": "2026-12-02T12:39:09.240Z",
+    "command": "python -m textstats top samples/poem.txt",
+    "pin_version": "0.1.0"
+  },
+  "output": {
+    "exit_code": 0,
+    "files": [],
+    "signal": null,
+    "stderr": "",
+    "stdout": "the    10\ncount  3\nrain   3\nhouse  2\nroof   2\n"
+  },
+  "surface": "textstats"
+}

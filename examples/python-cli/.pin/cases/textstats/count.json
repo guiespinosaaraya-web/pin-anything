@@ -1,0 +1,26 @@
+{
+  "case": "count",
+  "format": 1,
+  "input": {
+    "args": [
+      "count",
+      "samples/poem.txt"
+    ],
+    "env": {},
+    "id": "count"
+  },
+  "kind": "cli",
+  "meta": {
+    "captured_at": "2026-12-02T12:39:09.052Z",
+    "command": "python -m textstats count samples/poem.txt",
+    "pin_version": "0.1.0"
+  },
+  "output": {
+    "exit_code": 0,
+    "files": [],
+    "signal": null,
+    "stderr": "",
+    "stdout": "7 lines, 36 words, 182 characters\n"
+  },
+  "surface": "textstats"
+}
