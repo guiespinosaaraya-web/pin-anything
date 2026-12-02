@@ -1,11 +1,17 @@
+import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Command, CommanderError } from "commander";
 import { captureProject } from "../core/capture.js";
-import { loadConfig } from "../core/config.js";
+import { acceptCases, checkProject, resolveAcceptTargets, type CheckResult } from "../core/check.js";
+import { loadConfig, parseConfig } from "../core/config.js";
+import { discoverProject, inventoryToYaml, mergeIntoConfig } from "../core/discover.js";
 import { ExitCode, PinError } from "../core/errors.js";
 import { initProject } from "../core/init.js";
+import { writeAgentsBlock } from "../core/agents.js";
 import { layout } from "../core/layout.js";
+import { checkReportToJson, checkSummary, countStatus, formatCheckResult } from "../core/report.js";
 import { PIN_VERSION } from "../core/version.js";
+import { serveStdio } from "../mcp/server.js";
 
 export interface Io {
   out: (line: string) => void;
@@ -19,8 +25,11 @@ const defaultIo: Io = {
   cwd: process.cwd(),
 };
 
-function notYet(command: string, module: string): never {
-  throw new PinError(`\`pin ${command}\` is not implemented yet (planned in ${module}).`, ExitCode.Usage);
+/** Ends a command with an exit code after it has already printed everything. */
+class SilentExit extends Error {
+  constructor(readonly exitCode: number) {
+    super(`exit ${exitCode}`);
+  }
 }
 
 /** Runs the CLI and returns the exit code instead of exiting, so it is testable. */
@@ -40,11 +49,45 @@ export async function run(argv: string[], io: Io = defaultIo): Promise<number> {
     .command("init")
     .description("create pin.yaml and the .pin/ folder")
     .option("-f, --force", "overwrite existing files")
-    .action(async (opts: { force?: boolean }) => {
+    .option("--agents", "also add pin-anything instructions to AGENTS.md (read by Codex, Cursor, OpenCode and others)")
+    .action(async (opts: { force?: boolean; agents?: boolean }) => {
       const res = await initProject(root(), opts);
       for (const f of res.created) io.out(`created ${path.relative(io.cwd, f) || f}`);
       for (const f of res.skipped) io.out(`kept    ${path.relative(io.cwd, f) || f} (already exists, use --force to overwrite)`);
+      if (opts.agents) {
+        const a = await writeAgentsBlock(root());
+        io.out(`${a.action.padEnd(7)} ${path.relative(io.cwd, a.file) || a.file} (pin-anything instructions for coding agents)`);
+      }
       io.out("Next: describe your commands or endpoints in pin.yaml, then run `pin capture`.");
+    });
+
+  program
+    .command("discover")
+    .description("look at the repository and propose surfaces and cases for pin.yaml")
+    .option("-w, --write", "add the proposals to pin.yaml (creating it if needed), keeping what is there")
+    .option("--json", "print the proposals as JSON")
+    .action(async (opts: { write?: boolean; json?: boolean }) => {
+      const l = layout(root());
+      const inv = await discoverProject(l.root);
+      if (opts.json) {
+        io.out(JSON.stringify(inv, null, 2));
+        return;
+      }
+      if (!opts.write) {
+        io.out(inventoryToYaml(inv).trimEnd());
+        io.out("");
+        io.out("Review these, then run `pin discover --write` to add them to pin.yaml.");
+        return;
+      }
+      await initProject(l.root);
+      const before = await readFile(l.config, "utf8");
+      const { text, added } = mergeIntoConfig(before, inv.surfaces);
+      // Validate before writing, so --write can never leave a broken pin.yaml behind.
+      parseConfig(text, l.config);
+      await writeFile(l.config, text, "utf8");
+      io.out(added.length > 0 ? `added to pin.yaml: ${added.join(", ")}` : "pin.yaml already has every proposed surface.");
+      for (const n of inv.notes) io.out(`note: ${n}`);
+      if (added.length > 0) io.out("Next: review pin.yaml, then run `pin capture`.");
     });
 
   program
@@ -80,19 +123,44 @@ export async function run(argv: string[], io: Io = defaultIo): Promise<number> {
     .command("check")
     .description("run every case again and report what changed (exit 1 on changes)")
     .argument("[surface]", "only this surface")
-    .action(async () => {
-      await config();
-      notYet("check", "M6");
+    .option("--json", "print a machine-readable report")
+    .action(async (surface: string | undefined, opts: { json?: boolean }) => {
+      const l = layout(root());
+      const report = await checkProject(await config(), l, {
+        surface,
+        onResult: opts.json
+          ? undefined
+          : (r) => {
+              const line = formatCheckResult(r);
+              (line.stream === "err" ? io.err : io.out)(line.text);
+            },
+      });
+      const count = (s: CheckResult["status"]) => countStatus(report, s);
+      if (opts.json) io.out(JSON.stringify(checkReportToJson(report), null, 2));
+      else for (const line of checkSummary(report)) io.out(line);
+      if (count("failed") > 0) throw new SilentExit(ExitCode.Internal);
+      if (count("changed") + count("missing") > 0) throw new SilentExit(ExitCode.Changed);
     });
 
   program
     .command("accept")
-    .description("accept an intentional change; a reason is required")
-    .argument("<case>", "case to accept, as <surface>/<case>")
+    .description("accept intentional changes found by `pin check`; a reason is required")
+    .argument("<cases...>", "cases to accept, as <surface>/<case> or <surface>/*")
     .requiredOption("-r, --reason <text>", "why the change is intentional")
-    .action(async () => {
+    .option("--by <name>", "who accepted it (recorded in .pin/history.jsonl)")
+    .action(async (specs: string[], opts: { reason: string; by?: string }) => {
       await config();
-      notYet("accept", "M6");
+      const l = layout(root());
+      const keys = await resolveAcceptTargets(l, specs);
+      await acceptCases(l, keys, opts.reason, opts.by);
+      for (const k of keys) io.out(`accepted ${k.surface}/${k.case}`);
+    });
+
+  program
+    .command("mcp")
+    .description("serve pin_check, pin_diff and pin_accept to coding agents over MCP (stdio)")
+    .action(async () => {
+      await serveStdio(root());
     });
 
   try {
@@ -103,6 +171,7 @@ export async function run(argv: string[], io: Io = defaultIo): Promise<number> {
       // --help and --version end here with exitCode 0.
       return err.exitCode === 0 ? ExitCode.Ok : ExitCode.Usage;
     }
+    if (err instanceof SilentExit) return err.exitCode;
     if (err instanceof PinError) {
       io.err(`pin: ${err.message}`);
       for (const d of err.details) io.err(`  - ${d}`);

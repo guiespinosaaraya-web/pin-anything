@@ -142,7 +142,7 @@ export const HttpSurface = z
     id: Id,
     kind: z.literal("http"),
     description: z.string().optional(),
-    /** Shell command that starts the server, e.g. `npm start`. */
+    /** Shell command that starts the server, e.g. `npm start`. `{port}` is replaced by the chosen port. */
     start: z.string().min(1),
     cwd: z.string().optional(),
     /**

@@ -1,10 +1,10 @@
 import { cliSnapshot, runCliCase } from "./capture-cli.js";
 import { httpSnapshot, runHttpCase, startServer } from "./capture-http.js";
 import { ExitCode, PinError } from "./errors.js";
-import type { Layout } from "./layout.js";
+import { pendingLayout, type Layout } from "./layout.js";
 import { normalizeSnapshot, rulesFor, withVolatile, type Rules } from "./normalize.js";
 import type { CaseSnapshot, CliSurface, Config, HttpSurface, Surface } from "./schema.js";
-import { writeCase } from "./store.js";
+import { deleteCase, writeCase } from "./store.js";
 import { detectVolatility } from "./volatile.js";
 
 export type CaseResult =
@@ -31,7 +31,7 @@ export interface CaptureOptions {
 }
 
 /** Raw (not yet normalized) runs of each case of a surface, or why the case failed. */
-type Runs = Map<string, { runs: CaseSnapshot[]; durationMs: number } | { error: string }>;
+export type Runs = Map<string, { runs: CaseSnapshot[]; durationMs: number } | { error: string }>;
 
 async function runCli(surface: CliSurface, config: Config, l: Layout, passes: number): Promise<Runs> {
   const out: Runs = new Map();
@@ -90,7 +90,7 @@ async function runHttp(surface: HttpSurface, config: Config, l: Layout, passes: 
   return out;
 }
 
-function runSurface(surface: Surface, config: Config, l: Layout, passes: number): Promise<Runs> {
+export function runSurface(surface: Surface, config: Config, l: Layout, passes: number): Promise<Runs> {
   return surface.kind === "cli" ? runCli(surface, config, l, passes) : runHttp(surface, config, l, passes);
 }
 
@@ -100,7 +100,9 @@ async function storeCase(l: Layout, rules: Rules, raw: CaseSnapshot[]) {
   const count = volatile.mask.length + volatile.replace.length;
   const snapshot = normalizeSnapshot(raw[0]!, withVolatile(rules, volatile));
   if (count > 0) snapshot.volatile = volatile;
-  return { file: await writeCase(l, snapshot), volatile: count, unstable };
+  const file = await writeCase(l, snapshot);
+  await deleteCase(pendingLayout(l), { surface: snapshot.surface, case: snapshot.case }); // a fresh capture supersedes it
+  return { file, volatile: count, unstable };
 }
 
 /** Run every case in pin.yaml (or one surface) and store what came out. */
