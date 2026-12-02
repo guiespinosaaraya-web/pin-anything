@@ -108,7 +108,11 @@ describe("diffCase", () => {
 
   it("compares exit code, stdout and stderr of a CLI case", () => {
     const d = diffCase(cli({ stdout: "ok\n" }), cli({ exit_code: 1, stdout: "", stderr: "boom\n" }));
-    expect(d.changes.map(formatChange)).toEqual(['~ exit_code: 0 → 1', '~ stdout: "ok\\n" → ""', '~ stderr: "" → "boom\\n"']);
+    expect(d.changes.map(formatChange)).toEqual([
+      "~ exit_code: 0 → 1",
+      "~ stdout: +0 -1 lines\n    @@ -1,1 +1,0 @@\n    - ok",
+      "~ stderr: +1 -0 lines\n    @@ -1,0 +1,1 @@\n    + boom",
+    ]);
   });
 
   it("diffs JSON printed on stdout field by field", () => {
@@ -146,6 +150,39 @@ describe("diffCase", () => {
         '  ~ body.users[id=1].name: "Ada" → "Ada L."',
       ].join("\n"),
     );
+  });
+
+  it("shows a line diff for multi-line text, indented in the case report", () => {
+    const before = ["a", "b", "c", "d", "e", "f", "g", "h"].join("\n") + "\n";
+    const after = before.replace("d\n", "D\n").replace("h\n", "h\ni\n");
+    expect(formatCaseDiff(diffCase(cli({ stdout: before }), cli({ stdout: after })))).toBe(
+      [
+        "tool/run: 1 change",
+        "  ~ stdout: +2 -1 lines",
+        "      @@ -2,7 +2,8 @@",
+        "        b",
+        "        c",
+        "      - d",
+        "      + D",
+        "        e",
+        "        f",
+        "        g",
+        "        h",
+        "      + i",
+      ].join("\n"),
+    );
+  });
+
+  it("diffs touched file contents line by line", () => {
+    const d = diffCase(
+      cli({ files: [{ path: "out.csv", change: "created", content: "id,name\n1,Ada\n" }] }),
+      cli({ files: [{ path: "out.csv", change: "created", content: "id,name\n1,Ada L.\n" }] }),
+    );
+    expect(d.changes[0]?.kind === "changed" && d.changes[0].text?.hunks[0]?.lines).toEqual([
+      { op: " ", text: "id,name" },
+      { op: "-", text: "1,Ada" },
+      { op: "+", text: "1,Ada L." },
+    ]);
   });
 
   it("reports an unchanged case plainly", () => {
