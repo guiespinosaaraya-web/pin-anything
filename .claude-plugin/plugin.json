@@ -1,6 +1,6 @@
 {
   "name": "pin-anything",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Freeze what your app does before Claude changes it, then prove the change kept that behavior. Adds the pin-anything skill, an MCP server (pin_check, pin_diff, pin_accept) and a hook that runs `pin check` before Claude finishes.",
   "author": {
     "name": "Guillermo Espinosa"
