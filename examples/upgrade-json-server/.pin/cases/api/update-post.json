@@ -1,0 +1,37 @@
+{
+  "case": "update-post",
+  "format": 1,
+  "input": {
+    "body": {
+      "views": 300
+    },
+    "headers": {},
+    "id": "update-post",
+    "method": "PATCH",
+    "path": "/posts/2"
+  },
+  "kind": "http",
+  "meta": {
+    "captured_at": "2026-12-03T14:38:21.039Z",
+    "command": "PATCH http://localhost:{port}/posts/2",
+    "pin_version": "0.2.0"
+  },
+  "output": {
+    "body": {
+      "authorId": 2,
+      "id": 2,
+      "title": "Pagination tips",
+      "views": 300
+    },
+    "headers": {
+      "access-control-allow-credentials": "true",
+      "cache-control": "no-cache",
+      "content-type": "application/json; charset=utf-8",
+      "pragma": "no-cache",
+      "vary": "Origin, Accept-Encoding",
+      "x-content-type-options": "nosniff"
+    },
+    "status": 200
+  },
+  "surface": "api"
+}

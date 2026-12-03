@@ -67,6 +67,7 @@ It needs `pull-requests: write` to comment. The full workflow and its options ar
 | --- | --- |
 | [examples/node-api](examples/node-api) | An HTTP API: discovery of routes, volatile ids and dates, a one-cent rounding regression. |
 | [examples/python-cli](examples/python-cli) | A Python CLI: files and stdin, unicode, error exit codes, a "simpler" regex that breaks `don't`. |
+| [examples/upgrade-json-server](examples/upgrade-json-server) | A real upgrade: json-server 0.17 → 1.0. Every request still answers `200`, and pin finds 14 behavior changes, from ids turning into strings to pages that come back empty. |
 
 CI checks both examples on Linux and Windows against snapshots taken on Linux.
 

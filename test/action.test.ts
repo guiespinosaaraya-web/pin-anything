@@ -16,8 +16,8 @@ describe("GitHub Action", () => {
   });
 
   it("keeps a huge report under GitHub's comment limit", () => {
-    const changes = Array.from({ length: 2000 }, (_, i) => ({ kind: "changed", path: ["body", "items", i], before: "x".repeat(20), after: "y".repeat(20) }));
-    const results = ["a", "b", "c"].map((c) => ({ surface: "api", case: c, status: "changed", diff: { surface: "api", case: c, changes } }));
+    const changes = (c: string) => Array.from({ length: 2000 }, (_, i) => ({ kind: "changed", path: ["body", "items", i], before: "x".repeat(20), after: c.repeat(20) }));
+    const results = ["a", "b", "c"].map((c) => ({ surface: "api", case: c, status: "changed", diff: { surface: "api", case: c, changes: changes(c) } }));
     const md = formatCheckMarkdown({ results, orphans: [] } as never, { marker: "pin-anything:." });
     expect(md.startsWith("<!-- pin-anything:. -->\n")).toBe(true);
     expect(md.length).toBeLessThan(65_536);

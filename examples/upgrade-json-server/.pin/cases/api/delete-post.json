@@ -1,0 +1,29 @@
+{
+  "case": "delete-post",
+  "format": 1,
+  "input": {
+    "headers": {},
+    "id": "delete-post",
+    "method": "DELETE",
+    "path": "/posts/3"
+  },
+  "kind": "http",
+  "meta": {
+    "captured_at": "2026-12-03T14:38:21.044Z",
+    "command": "DELETE http://localhost:{port}/posts/3",
+    "pin_version": "0.2.0"
+  },
+  "output": {
+    "body": {},
+    "headers": {
+      "access-control-allow-credentials": "true",
+      "cache-control": "no-cache",
+      "content-type": "application/json; charset=utf-8",
+      "pragma": "no-cache",
+      "vary": "Origin, Accept-Encoding",
+      "x-content-type-options": "nosniff"
+    },
+    "status": 200
+  },
+  "surface": "api"
+}

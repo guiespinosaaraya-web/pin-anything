@@ -49,7 +49,7 @@ function matchableById(a: unknown[], b: unknown[]): boolean {
     for (const item of list) {
       const id = idOf(item);
       if (id === undefined) return false;
-      const k = `${typeof id}:${id}`;
+      const k = String(id);
       if (seen.has(k)) return false;
       seen.add(k);
     }
@@ -74,24 +74,25 @@ function walk(before: unknown, after: unknown, path: Path, out: Change[]): void 
 
   if (Array.isArray(before) && Array.isArray(after)) {
     if (matchableById(before, after)) {
-      const afterById = new Map(after.map((item) => [`${typeof idOf(item)}:${idOf(item)}`, item]));
+      // Matched by the id's text, so an id that turned from 1 into "1" shows as that change.
+      const key = (item: unknown) => String(idOf(item));
+      const afterById = new Map(after.map((item) => [key(item), item]));
       const beforeIds = new Set<string>();
       for (const item of before) {
         const id = idOf(item)!;
-        const k = `${typeof id}:${id}`;
+        const k = key(item);
         beforeIds.add(k);
         if (afterById.has(k)) walk(item, afterById.get(k), [...path, { id }], out);
         else out.push({ kind: "removed", path: [...path, { id }], before: item });
       }
       for (const item of after) {
-        const id = idOf(item)!;
-        if (!beforeIds.has(`${typeof id}:${id}`)) out.push({ kind: "added", path: [...path, { id }], after: item });
+        if (!beforeIds.has(key(item))) out.push({ kind: "added", path: [...path, { id: idOf(item)! }], after: item });
       }
-      const order = (list: unknown[]) => list.map((i) => `${typeof idOf(i)}:${idOf(i)}`).filter((k) => afterById.has(k) && beforeIds.has(k));
+      const order = (list: unknown[]) => list.filter((i) => afterById.has(key(i)) && beforeIds.has(key(i))).map((i) => idOf(i)!);
       const orderBefore = order(before);
       const orderAfter = order(after);
-      if (orderBefore.join("\u0000") !== orderAfter.join("\u0000")) {
-        out.push({ kind: "changed", path: [...path, "(order)"], before: orderBefore.map(stripType), after: orderAfter.map(stripType) });
+      if (orderBefore.map(String).join("\u0000") !== orderAfter.map(String).join("\u0000")) {
+        out.push({ kind: "changed", path: [...path, "(order)"], before: orderBefore, after: orderAfter });
       }
       return;
     }
@@ -104,12 +105,6 @@ function walk(before: unknown, after: unknown, path: Path, out: Change[]): void 
 
   // Different scalars, or different types (e.g. number → string, object → null).
   out.push({ kind: "changed", path, before, after });
-}
-
-function stripType(k: string): string | number {
-  const [t, ...rest] = k.split(":");
-  const v = rest.join(":");
-  return t === "number" ? Number(v) : v;
 }
 
 /** Every difference between two JSON-like values, in a stable order. */

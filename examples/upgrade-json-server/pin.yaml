@@ -1,0 +1,28 @@
+version: 1
+
+environment:
+  name: test
+
+surfaces:
+  - id: api
+    kind: http
+    description: blog API served by json-server from db.json
+    start: npx --no-install json-server --port {port} db.json
+    base_url: http://localhost:{port}
+    ready:
+      path: /posts
+    cases:
+      - { id: list-posts, path: /posts }
+      - { id: get-post, path: /posts/1 }
+      - { id: get-post-missing, path: /posts/99 }
+      - { id: page-1, path: "/posts?_page=1&_limit=2" }
+      - { id: sort-by-views, path: "/posts?_sort=views&_order=desc" }
+      - { id: filter-by-author, path: "/posts?authorId=1" }
+      - { id: views-at-least-100, path: "/posts?views_gte=100" }
+      - { id: search-title, path: "/posts?title_like=json" }
+      - { id: full-text-search, path: "/posts?q=tips" }
+      - { id: post-with-comments, path: "/posts/1?_embed=comments" }
+      - { id: post-with-author, path: "/posts/1?_expand=author" }
+      - { id: create-post, method: POST, path: /posts, body: { title: "New post", views: 0, authorId: 2 } }
+      - { id: update-post, method: PATCH, path: /posts/2, body: { views: 300 } }
+      - { id: delete-post, method: DELETE, path: /posts/3 }

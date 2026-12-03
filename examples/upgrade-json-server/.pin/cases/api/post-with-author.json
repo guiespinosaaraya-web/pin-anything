@@ -1,0 +1,38 @@
+{
+  "case": "post-with-author",
+  "format": 1,
+  "input": {
+    "headers": {},
+    "id": "post-with-author",
+    "method": "GET",
+    "path": "/posts/1?_expand=author"
+  },
+  "kind": "http",
+  "meta": {
+    "captured_at": "2026-12-03T14:38:21.026Z",
+    "command": "GET http://localhost:{port}/posts/1?_expand=author",
+    "pin_version": "0.2.0"
+  },
+  "output": {
+    "body": {
+      "author": {
+        "id": 1,
+        "name": "Ada"
+      },
+      "authorId": 1,
+      "id": 1,
+      "title": "Hello json-server",
+      "views": 100
+    },
+    "headers": {
+      "access-control-allow-credentials": "true",
+      "cache-control": "no-cache",
+      "content-type": "application/json; charset=utf-8",
+      "pragma": "no-cache",
+      "vary": "Origin, Accept-Encoding",
+      "x-content-type-options": "nosniff"
+    },
+    "status": 200
+  },
+  "surface": "api"
+}

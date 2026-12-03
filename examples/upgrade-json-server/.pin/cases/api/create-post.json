@@ -1,0 +1,41 @@
+{
+  "case": "create-post",
+  "format": 1,
+  "input": {
+    "body": {
+      "authorId": 2,
+      "title": "New post",
+      "views": 0
+    },
+    "headers": {},
+    "id": "create-post",
+    "method": "POST",
+    "path": "/posts"
+  },
+  "kind": "http",
+  "meta": {
+    "captured_at": "2026-12-03T14:38:21.035Z",
+    "command": "POST http://localhost:{port}/posts",
+    "pin_version": "0.2.0"
+  },
+  "output": {
+    "body": {
+      "authorId": 2,
+      "id": 4,
+      "title": "New post",
+      "views": 0
+    },
+    "headers": {
+      "access-control-allow-credentials": "true",
+      "access-control-expose-headers": "Location",
+      "cache-control": "no-cache",
+      "content-type": "application/json; charset=utf-8",
+      "location": "http://localhost:<port>/posts/4",
+      "pragma": "no-cache",
+      "vary": "Origin, X-HTTP-Method-Override, Accept-Encoding",
+      "x-content-type-options": "nosniff"
+    },
+    "status": 201
+  },
+  "surface": "api"
+}

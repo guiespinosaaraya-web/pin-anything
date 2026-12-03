@@ -1,0 +1,45 @@
+{
+  "case": "page-1",
+  "format": 1,
+  "input": {
+    "headers": {},
+    "id": "page-1",
+    "method": "GET",
+    "path": "/posts?_page=1&_limit=2"
+  },
+  "kind": "http",
+  "meta": {
+    "captured_at": "2026-12-03T14:38:20.995Z",
+    "command": "GET http://localhost:{port}/posts?_page=1&_limit=2",
+    "pin_version": "0.2.0"
+  },
+  "output": {
+    "body": [
+      {
+        "authorId": 1,
+        "id": 1,
+        "title": "Hello json-server",
+        "views": 100
+      },
+      {
+        "authorId": 2,
+        "id": 2,
+        "title": "Pagination tips",
+        "views": 250
+      }
+    ],
+    "headers": {
+      "access-control-allow-credentials": "true",
+      "access-control-expose-headers": "X-Total-Count, Link",
+      "cache-control": "no-cache",
+      "content-type": "application/json; charset=utf-8",
+      "link": "<http://localhost:<port>/posts?_page=1&_limit=2>; rel=\"first\", <http://localhost:<port>/posts?_page=2&_limit=2>; rel=\"next\", <http://localhost:<port>/posts?_page=2&_limit=2>; rel=\"last\"",
+      "pragma": "no-cache",
+      "vary": "Origin, Accept-Encoding",
+      "x-content-type-options": "nosniff",
+      "x-total-count": "3"
+    },
+    "status": 200
+  },
+  "surface": "api"
+}

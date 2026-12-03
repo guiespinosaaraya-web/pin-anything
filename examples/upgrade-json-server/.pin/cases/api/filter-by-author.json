@@ -1,0 +1,42 @@
+{
+  "case": "filter-by-author",
+  "format": 1,
+  "input": {
+    "headers": {},
+    "id": "filter-by-author",
+    "method": "GET",
+    "path": "/posts?authorId=1"
+  },
+  "kind": "http",
+  "meta": {
+    "captured_at": "2026-12-03T14:38:21.004Z",
+    "command": "GET http://localhost:{port}/posts?authorId=1",
+    "pin_version": "0.2.0"
+  },
+  "output": {
+    "body": [
+      {
+        "authorId": 1,
+        "id": 1,
+        "title": "Hello json-server",
+        "views": 100
+      },
+      {
+        "authorId": 1,
+        "id": 3,
+        "title": "Sorting and filtering",
+        "views": 40
+      }
+    ],
+    "headers": {
+      "access-control-allow-credentials": "true",
+      "cache-control": "no-cache",
+      "content-type": "application/json; charset=utf-8",
+      "pragma": "no-cache",
+      "vary": "Origin, Accept-Encoding",
+      "x-content-type-options": "nosniff"
+    },
+    "status": 200
+  },
+  "surface": "api"
+}

@@ -56,8 +56,8 @@ describe("diffValues", () => {
     expect(lines([{ id: 1 }, { x: 1 }], [{ id: 1 }, { x: 2 }])).toEqual(["~ [1].x: 1 → 2"]);
   });
 
-  it("treats numeric and string ids as different items", () => {
-    expect(lines([{ id: 1 }], [{ id: "1" }])).toEqual(['- [id=1]: {"id":1}', '+ [id="1"]: {"id":"1"}']);
+  it("matches an id that turned from a number into a string, and reports that change", () => {
+    expect(lines([{ id: 1, n: "a" }, { id: 2 }], [{ id: "2" }, { id: "1", n: "a" }])).toEqual(['~ [id=1].id: 1 → "1"', '~ [id=2].id: 2 → "2"', '~ (order): [1,2] → ["2","1"]']);
   });
 });
 
