@@ -1,0 +1,15 @@
+{
+  "posts": [
+    { "id": 1, "title": "Hello json-server", "views": 100, "authorId": 1 },
+    { "id": 2, "title": "Pagination tips", "views": 250, "authorId": 2 },
+    { "id": 3, "title": "Sorting and filtering", "views": 40, "authorId": 1 }
+  ],
+  "comments": [
+    { "id": 1, "body": "Nice", "postId": 1 },
+    { "id": 2, "body": "Thanks", "postId": 1 }
+  ],
+  "authors": [
+    { "id": 1, "name": "Ada" },
+    { "id": 2, "name": "Grace" }
+  ]
+}

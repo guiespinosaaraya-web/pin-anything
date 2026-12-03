@@ -17,6 +17,8 @@ const SECRET_WORDS = new Set([
   "password", "passwd", "pwd", "pass", "passphrase", "secret", "secrets", "token", "apikey", "auth", "authorization",
   "credential", "credentials", "cookie", "cookies", "signature", "bearer", "dsn", "privatekey", "jwt", "otp",
 ]);
+/** Standard names that end in a secret word but hold no secret. */
+const NOT_SECRET = new Set(["access-control-allow-credentials"]);
 const SECRET_PAIRS = [["api", "key"], ["private", "key"], ["access", "key"], ["secret", "key"], ["session", "id"], ["client", "secret"]];
 
 /**
@@ -24,6 +26,7 @@ const SECRET_PAIRS = [["api", "key"], ["private", "key"], ["access", "key"], ["s
  * `auth_token`, `apiKey` and `DB_PASSWORD` count but `author`, `token_count` and `tokens_used` do not.
  */
 export function isSecretName(name: string): boolean {
+  if (NOT_SECRET.has(name.toLowerCase())) return false;
   const words = name.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
   // The secret word must be the last one: `auth_token` is secret, `token_count` is not.
   if (words.length > 0 && SECRET_WORDS.has(words[words.length - 1]!)) return true;

@@ -1,0 +1,8 @@
+{
+  "name": "upgrade-json-server",
+  "private": true,
+  "description": "A blog API served by json-server 0.17, pinned before upgrading to 1.0.",
+  "dependencies": {
+    "json-server": "0.17.4"
+  }
+}

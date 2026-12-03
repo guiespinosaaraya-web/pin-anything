@@ -8,7 +8,7 @@ describe("isSecretName", () => {
     "%s is secret",
     (n) => expect(isSecretName(n)).toBe(true),
   );
-  it.each(["author", "tokens_used", "token_count", "password_hint_shown", "sessions", "passport_country", "keyboard", "id", "monkey"])("%s is not", (n) =>
+  it.each(["author", "tokens_used", "token_count", "password_hint_shown", "sessions", "passport_country", "keyboard", "id", "monkey", "Access-Control-Allow-Credentials"])("%s is not", (n) =>
     expect(isSecretName(n)).toBe(false),
   );
 });

@@ -9,7 +9,7 @@ import { ExitCode, PinError } from "../core/errors.js";
 import { initProject } from "../core/init.js";
 import { writeAgentsBlock } from "../core/agents.js";
 import { layout } from "../core/layout.js";
-import { checkReportToJson, checkSummary, countStatus, formatCheckMarkdown, formatCheckResult } from "../core/report.js";
+import { checkReportToJson, checkSummary, countStatus, formatChangedCases, formatCheckMarkdown, formatCheckResult } from "../core/report.js";
 import { PIN_VERSION } from "../core/version.js";
 import { serveStdio } from "../mcp/server.js";
 
@@ -132,10 +132,13 @@ export async function run(argv: string[], io: Io = defaultIo): Promise<number> {
         onResult: opts.json
           ? undefined
           : (r) => {
+              // Changed cases are printed together at the end, so changes they share are shown once.
+              if (r.status === "changed") return;
               const line = formatCheckResult(r);
               (line.stream === "err" ? io.err : io.out)(line.text);
             },
       });
+      if (!opts.json) for (const text of formatChangedCases(report.results.flatMap((r) => (r.status === "changed" ? [r.diff] : [])))) io.out(text);
       const count = (s: CheckResult["status"]) => countStatus(report, s);
       if (opts.markdown) await writeFile(path.resolve(io.cwd, opts.markdown), formatCheckMarkdown(report), "utf8");
       if (opts.json) io.out(JSON.stringify(checkReportToJson(report), null, 2));

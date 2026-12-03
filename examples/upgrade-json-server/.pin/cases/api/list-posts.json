@@ -1,0 +1,48 @@
+{
+  "case": "list-posts",
+  "format": 1,
+  "input": {
+    "headers": {},
+    "id": "list-posts",
+    "method": "GET",
+    "path": "/posts"
+  },
+  "kind": "http",
+  "meta": {
+    "captured_at": "2026-12-03T14:38:20.981Z",
+    "command": "GET http://localhost:{port}/posts",
+    "pin_version": "0.2.0"
+  },
+  "output": {
+    "body": [
+      {
+        "authorId": 1,
+        "id": 1,
+        "title": "Hello json-server",
+        "views": 100
+      },
+      {
+        "authorId": 2,
+        "id": 2,
+        "title": "Pagination tips",
+        "views": 250
+      },
+      {
+        "authorId": 1,
+        "id": 3,
+        "title": "Sorting and filtering",
+        "views": 40
+      }
+    ],
+    "headers": {
+      "access-control-allow-credentials": "true",
+      "cache-control": "no-cache",
+      "content-type": "application/json; charset=utf-8",
+      "pragma": "no-cache",
+      "vary": "Origin, Accept-Encoding",
+      "x-content-type-options": "nosniff"
+    },
+    "status": 200
+  },
+  "surface": "api"
+}

@@ -81,6 +81,27 @@ else console.log(JSON.stringify({ total: 10, at: new Date().toISOString(), items
     expect(await pin("check")).toBe(0);
   });
 
+  it("shows the changes every changed case shares once", async () => {
+    await pin("capture");
+    await app(`const [cmd] = process.argv.slice(2);
+console.error("deprecated: use v2");
+if (cmd === "version") console.log("1.0.0");
+else console.log(JSON.stringify({ total: 11, at: new Date().toISOString(), items: ["a", "b"] }));
+`);
+    expect(await pin("check")).toBe(1);
+    const text = out.join("\n");
+    expect(text).toContain("changed  all 2 changed cases: 1 shared change\n  ~ stderr:");
+    expect(text.match(/deprecated: use v2/g)).toHaveLength(1);
+    expect(text).toContain("changed  tool/report: 2 changes (1 shared)\n  ~ stdout(json).total: 10 → 11");
+    expect(text).toContain("changed  tool/version: 1 change (1 shared)");
+    const md = path.join(dir, "report.md");
+    await pin("check", "--markdown", md);
+    const markdown = await readFile(md, "utf8");
+    expect(markdown).toContain("<summary>All 2 changed cases: 1 shared change</summary>");
+    expect(markdown).toContain("<code>tool/version</code>: 1 change (1 shared), all shared");
+    expect(markdown.match(/deprecated: use v2/g)).toHaveLength(1);
+  });
+
   it("prints a JSON report for agents", async () => {
     await pin("capture");
     await app(`console.log("2.0.0")`);
